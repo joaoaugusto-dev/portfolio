@@ -84,12 +84,14 @@ function Mosaic({ items, onZoom }) {
           <div
             key={row[0].id}
             className="mx-auto flex gap-3 sm:gap-4"
+            // flex-grow normalizado (soma 1): com soma < 1 (ex.: uma foto vertical sozinha, 0,8) o flexbox
+            // só reparte essa fração do espaço livre e sobram faixas vazias nas pontas.
             // Linha incompleta (foto sobrando no fim): ocupa só a fração dela e fica centralizada.
             // Sem isso, a foto sozinha ia pra largura toda e a altura (= largura / proporção) explodia.
             style={{ aspectRatio: sumAr, maxWidth: `${(row.length / cols) * 100}%` }}
           >
             {row.map((it, i) => (
-              <div key={it.id} className="min-w-0" style={{ flexGrow: ars[i], flexBasis: 0 }}>
+              <div key={it.id} className="min-w-0" style={{ flexGrow: ars[i] / sumAr, flexBasis: 0 }}>
                 <Reveal delay={Math.min(ri * cols + i, 6) * 0.06} className="h-full">
                   <button
                     type="button"
@@ -102,7 +104,8 @@ function Mosaic({ items, onZoom }) {
                       alt={it.captionPt || ""}
                       fill
                       sizes="(max-width: 640px) 50vw, 25vw"
-                      className="object-contain transition-transform duration-700 ease-out group-hover:scale-105"
+                      // cover: a caixa já tem a proporção da foto; o corte (~2%, do espaçamento entre fotos) some, a faixa vazia não
+                      className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                     />
                     {(it.captionPt || it.captionEn) && (
                       <>
