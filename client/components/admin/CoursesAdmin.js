@@ -6,6 +6,7 @@ import { revalidateHome } from "@/lib/actions";
 import useReorder from "@/lib/useReorder";
 import { Spot, Toast, useToast } from "@/components/Fx";
 import CoverUpload from "@/components/admin/CoverUpload";
+import TranslateButton from "@/components/admin/TranslateButton";
 
 const empty = {
   titlePt: "",
@@ -125,7 +126,7 @@ export default function CoursesAdmin({ token }) {
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm text-muted">Título (EN)</label>
+            <label className="mb-1 block text-sm text-muted">Título (EN)<TranslateButton token={token} from={form.titlePt} onResult={(t) => setForm({ ...form, titleEn: t })} /></label>
             <input
               required
               value={form.titleEn}
@@ -158,7 +159,7 @@ export default function CoursesAdmin({ token }) {
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm text-muted">Duração (EN)</label>
+            <label className="mb-1 block text-sm text-muted">Duração (EN)<TranslateButton token={token} from={form.durationPt} onResult={(t) => setForm({ ...form, durationEn: t })} /></label>
             <input
               value={form.durationEn}
               onChange={(e) => setForm({ ...form, durationEn: e.target.value })}
@@ -179,7 +180,7 @@ export default function CoursesAdmin({ token }) {
           />
         </div>
         <div>
-          <label className="mb-1 block text-sm text-muted">Descrição (EN)</label>
+          <label className="mb-1 block text-sm text-muted">Descrição (EN)<TranslateButton token={token} from={form.descPt} onResult={(t) => setForm({ ...form, descEn: t })} /></label>
           <textarea
             required
             rows={3}

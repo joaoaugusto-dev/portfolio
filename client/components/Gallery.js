@@ -81,7 +81,13 @@ function Mosaic({ items, onZoom }) {
         const ars = row.map((it) => (it.width && it.height ? it.width / it.height : 4 / 3));
         const sumAr = ars.reduce((a, b) => a + b, 0);
         return (
-          <div key={row[0].id} className="flex gap-3 sm:gap-4" style={{ aspectRatio: sumAr }}>
+          <div
+            key={row[0].id}
+            className="mx-auto flex gap-3 sm:gap-4"
+            // Linha incompleta (foto sobrando no fim): ocupa só a fração dela e fica centralizada.
+            // Sem isso, a foto sozinha ia pra largura toda e a altura (= largura / proporção) explodia.
+            style={{ aspectRatio: sumAr, maxWidth: `${(row.length / cols) * 100}%` }}
+          >
             {row.map((it, i) => (
               <div key={it.id} className="min-w-0" style={{ flexGrow: ars[i], flexBasis: 0 }}>
                 <Reveal delay={Math.min(ri * cols + i, 6) * 0.06} className="h-full">
