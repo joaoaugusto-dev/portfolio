@@ -196,6 +196,8 @@ function putChunk(url, token, type, file, start, end, onProgress) {
 }
 
 export const api = {
+  translate: (token, text) =>
+    authedFetch("/api/translate", token, { method: "POST", body: JSON.stringify({ text }) }).then((r) => r.text),
   createProject: (token, data) =>
     authedFetch("/api/projects", token, { method: "POST", body: JSON.stringify(data) }),
   updateProject: (token, id, data) =>

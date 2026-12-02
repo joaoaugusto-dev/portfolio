@@ -6,6 +6,7 @@ import { revalidateHome } from "@/lib/actions";
 import useReorder from "@/lib/useReorder";
 import { Spot, Toast, useToast } from "@/components/Fx";
 import IconPicker from "@/components/admin/IconPicker";
+import TranslateButton from "@/components/admin/TranslateButton";
 import iconListTech from "@/components/admin/iconListTech";
 import { skillCats } from "@/lib/skillCats";
 
@@ -260,7 +261,7 @@ export default function SkillsAdmin({ token }) {
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm text-muted">{form.type === "tech" ? "Uso (EN)" : "Nome (EN)"}</label>
+            <label className="mb-1 block text-sm text-muted">{form.type === "tech" ? "Uso (EN)" : "Nome (EN)"}<TranslateButton token={token} from={form.pt} onResult={(t) => setForm({ ...form, en: t })} /></label>
             <input
               required
               value={form.en}

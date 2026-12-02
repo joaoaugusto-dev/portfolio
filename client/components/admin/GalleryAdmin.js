@@ -7,6 +7,7 @@ import { sortGalleryByDate, groupByEvent, formatEventDate, eventKey } from "@/li
 import { Spot, Toast, useToast } from "@/components/Fx";
 import ImageCropUpload from "@/components/admin/ImageCropUpload";
 import CropModal, { loadImage } from "@/components/admin/CropModal";
+import TranslateButton from "@/components/admin/TranslateButton";
 
 // Linha arrastável: só o "puxador" (DragHandle) inicia o arrasto, então clicar em
 // botões/select da linha continua funcionando, e o touch usa touch-none no puxador.
@@ -344,7 +345,7 @@ export default function GalleryAdmin({ token }) {
             }}
           />
 
-          <EventFields value={editing} onChange={(v) => setEditing({ ...editing, ...v })} />
+          <EventFields token={token} value={editing} onChange={(v) => setEditing({ ...editing, ...v })} />
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
@@ -357,7 +358,7 @@ export default function GalleryAdmin({ token }) {
               />
             </div>
             <div>
-              <label className="mb-1 block text-sm text-muted">Legenda (EN)</label>
+              <label className="mb-1 block text-sm text-muted">Legenda (EN)<TranslateButton token={token} from={editing.captionPt} onResult={(t) => setEditing({ ...editing, captionEn: t })} /></label>
               <input
                 value={editing.captionEn}
                 onChange={(e) => setEditing({ ...editing, captionEn: e.target.value })}
@@ -390,7 +391,7 @@ export default function GalleryAdmin({ token }) {
             Adicionar fotos
           </h2>
 
-          <EventFields value={event} onChange={(v) => setEvent({ ...event, ...v })} />
+          <EventFields token={token} value={event} onChange={(v) => setEvent({ ...event, ...v })} />
           <p className="-mt-2 text-xs text-muted">
             Os dados do evento valem pra todas as fotos deste envio — a legenda é individual.
           </p>
@@ -450,14 +451,23 @@ export default function GalleryAdmin({ token }) {
                       placeholder="Legenda (PT) — opcional"
                       className={`${field} py-1.5 text-sm`}
                     />
-                    <input
-                      value={p.captionEn}
-                      onChange={(e) =>
-                        setPicked((l) => l.map((x) => (x.uid === p.uid ? { ...x, captionEn: e.target.value } : x)))
-                      }
-                      placeholder="Legenda (EN) — opcional"
-                      className={`${field} py-1.5 text-sm`}
-                    />
+                    <div className="relative">
+                      <input
+                        value={p.captionEn}
+                        onChange={(e) =>
+                          setPicked((l) => l.map((x) => (x.uid === p.uid ? { ...x, captionEn: e.target.value } : x)))
+                        }
+                        placeholder="Legenda (EN) — opcional"
+                        className={`${field} py-1.5 pr-24 text-sm`}
+                      />
+                      <span className="absolute right-1 top-1/2 -translate-y-1/2">
+                        <TranslateButton
+                          token={token}
+                          from={p.captionPt}
+                          onResult={(t) => setPicked((l) => l.map((x) => (x.uid === p.uid ? { ...x, captionEn: t } : x)))}
+                        />
+                      </span>
+                    </div>
                   </div>
                   <div className="flex shrink-0 flex-col gap-1.5">
                     <button
@@ -514,7 +524,7 @@ export default function GalleryAdmin({ token }) {
           <div key={f.key || "sem-evento"} className="rounded-xl border border-white/5 bg-surface">
             {renaming?.key === f.key ? (
               <div className="space-y-3 border-b border-white/5 p-3">
-                <EventFields value={renaming} onChange={(v) => setRenaming({ ...renaming, ...v })} />
+                <EventFields token={token} value={renaming} onChange={(v) => setRenaming({ ...renaming, ...v })} />
                 <div className="flex gap-2">
                   <button onClick={saveRename} className="btn btn-primary sheen flex-1 py-2 text-sm">
                     Aplicar às {f.items.length} fotos
@@ -686,7 +696,7 @@ export default function GalleryAdmin({ token }) {
   );
 }
 
-function EventFields({ value, onChange }) {
+function EventFields({ token, value, onChange }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <div>
@@ -699,7 +709,7 @@ function EventFields({ value, onChange }) {
         />
       </div>
       <div>
-        <label className="mb-1 block text-sm text-muted">Evento / projeto (EN)</label>
+        <label className="mb-1 block text-sm text-muted">Evento / projeto (EN)<TranslateButton token={token} from={value.eventName} onResult={(t) => onChange({ eventNameEn: t })} /></label>
         <input
           value={value.eventNameEn || ""}
           onChange={(e) => onChange({ eventNameEn: e.target.value })}

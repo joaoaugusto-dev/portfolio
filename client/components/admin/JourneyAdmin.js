@@ -5,6 +5,7 @@ import { getJourney, api, FRESH } from "@/lib/api";
 import { revalidateHome } from "@/lib/actions";
 import useReorder from "@/lib/useReorder";
 import { Spot, Toast, useToast } from "@/components/Fx";
+import TranslateButton from "@/components/admin/TranslateButton";
 import IconPicker from "./IconPicker";
 
 const empty = {
@@ -219,7 +220,7 @@ export default function JourneyAdmin({ token }) {
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm text-muted">Período (EN)</label>
+            <label className="mb-1 block text-sm text-muted">Período (EN)<TranslateButton token={token} from={form.periodPt} onResult={(t) => setForm({ ...form, periodEn: t })} /></label>
             <input
               required
               value={form.periodEn}
@@ -241,7 +242,7 @@ export default function JourneyAdmin({ token }) {
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm text-muted">Título (EN)</label>
+            <label className="mb-1 block text-sm text-muted">Título (EN)<TranslateButton token={token} from={form.titlePt} onResult={(t) => setForm({ ...form, titleEn: t })} /></label>
             <input
               required
               value={form.titleEn}
@@ -262,7 +263,7 @@ export default function JourneyAdmin({ token }) {
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm text-muted">Instituição / escola (EN)</label>
+            <label className="mb-1 block text-sm text-muted">Instituição / escola (EN)<TranslateButton token={token} from={form.schoolPt} onResult={(t) => setForm({ ...form, schoolEn: t })} /></label>
             <input
               required
               value={form.schoolEn}
@@ -283,7 +284,7 @@ export default function JourneyAdmin({ token }) {
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm text-muted">Nota (EN)</label>
+            <label className="mb-1 block text-sm text-muted">Nota (EN)<TranslateButton token={token} from={form.notePt} onResult={(t) => setForm({ ...form, noteEn: t })} /></label>
             <input
               value={form.noteEn}
               onChange={(e) => setForm({ ...form, noteEn: e.target.value })}

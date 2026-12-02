@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { getSiteTexts, api, FRESH } from "@/lib/api";
 import { revalidateHome } from "@/lib/actions";
 import { Spot, Toast, useToast } from "@/components/Fx";
+import TranslateButton from "@/components/admin/TranslateButton";
 
 const field =
   "w-full rounded-xl border border-white/10 bg-background px-3 py-2 outline-none transition-all duration-300 focus:border-accent focus:shadow-[0_0_0_4px_rgba(155,89,182,0.13)]";
@@ -198,7 +199,7 @@ export default function SiteTextsAdmin({ token }) {
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-sm text-muted">EN</label>
+                  <label className="mb-1 block text-sm text-muted">EN<TranslateButton token={token} from={form.pt} onResult={(t) => setForm({ ...form, en: t })} /></label>
                   <textarea
                     required
                     rows={2}
@@ -271,13 +272,18 @@ export default function SiteTextsAdmin({ token }) {
                         placeholder="PT"
                         className={`${field} text-sm`}
                       />
-                      <textarea
-                        rows={d.en.length > 80 ? 3 : 1}
-                        value={d.en}
-                        onChange={(e) => editDraft(t.id, "en", e.target.value)}
-                        placeholder="EN"
-                        className={`${field} text-sm`}
-                      />
+                      <div className="relative">
+                        <textarea
+                          rows={d.en.length > 80 ? 3 : 1}
+                          value={d.en}
+                          onChange={(e) => editDraft(t.id, "en", e.target.value)}
+                          placeholder="EN"
+                          className={`${field} pr-24 text-sm`}
+                        />
+                        <span className="absolute right-1 top-1.5">
+                          <TranslateButton token={token} from={d.pt} onResult={(v) => editDraft(t.id, "en", v)} />
+                        </span>
+                      </div>
                     </div>
                   </div>
                 );

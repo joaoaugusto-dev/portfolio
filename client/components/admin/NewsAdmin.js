@@ -4,6 +4,7 @@ import { getNews, api, FRESH } from "@/lib/api";
 import { revalidateHome } from "@/lib/actions";
 import { Spot, Toast, useToast } from "@/components/Fx";
 import CoverUpload from "@/components/admin/CoverUpload";
+import TranslateButton from "@/components/admin/TranslateButton";
 
 const empty = { titlePt: "", titleEn: "", outlet: "", url: "", image: "", date: "" };
 
@@ -100,7 +101,7 @@ export default function NewsAdmin({ token }) {
           <input required value={form.titlePt} onChange={(e) => setForm({ ...form, titlePt: e.target.value })} className={field} />
         </div>
         <div>
-          <label className="mb-1 block text-sm text-muted">Título (EN) — opcional, cai no PT</label>
+          <label className="mb-1 block text-sm text-muted">Título (EN) — opcional, cai no PT<TranslateButton token={token} from={form.titlePt} onResult={(t) => setForm({ ...form, titleEn: t })} /></label>
           <input value={form.titleEn} onChange={(e) => setForm({ ...form, titleEn: e.target.value })} className={field} />
         </div>
 

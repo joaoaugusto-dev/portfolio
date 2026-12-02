@@ -27,6 +27,7 @@ As tabelas são criadas pelo `sequelize.sync()` no boot. `npm run seed` só popu
 - `JWT_SECRET`: 32+ caracteres aleatórios. A API não sobe sem ele. Trocar derruba todas as sessões do painel.
 - `CORS_ORIGIN`: origens do site separadas por vírgula (`https://www.joaoaugusto.dev,https://joaoaugusto.dev`).
 - `STORAGE_CAP_GB`: teto do bucket (padrão 2). O bucket mora no disco do hosting, dividido com os outros apps. Suba depois de olhar o `df -h`.
+- `LLM_URL`: LLM que traduz PT→EN no painel (botão "Traduzir"). Padrão `http://host.containers.internal:10016`, o app `jarvis-llm` do hosting.
 - `DB_SSL=true`: só se um dia o banco for remoto e exigir SSL.
 
 **Site (`portfolio`)**:
