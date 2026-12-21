@@ -140,7 +140,7 @@ export default function ProjectsGrid({ projects }) {
                       <p className="mb-2 text-xs text-muted">{formatDate(p.projectDate, lang)}</p>
                     )}
                     <div
-                      className="line-clamp-4 flex-1 text-base text-muted [&_strong]:text-foreground/80"
+                      className="line-clamp-4 flex-1 text-base text-muted [&_strong]:text-foreground/80 [&_a]:text-accent [&_a]:underline [&_a]:underline-offset-2"
                       dangerouslySetInnerHTML={{ __html: sanitizeHtml(p.description) }}
                     />
                     <span className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-accent">
@@ -222,7 +222,7 @@ export default function ProjectsGrid({ projects }) {
                     <p className="mt-1 text-sm text-muted">{formatDate(selected.projectDate, lang)}</p>
                   )}
                   <div
-                    className="mt-4 text-base text-muted [&_strong]:text-foreground/80"
+                    className="mt-4 text-base text-muted [&_strong]:text-foreground/80 [&_a]:text-accent [&_a]:underline [&_a]:underline-offset-2"
                     dangerouslySetInnerHTML={{ __html: sanitizeHtml(selected.description) }}
                   />
                   <a
