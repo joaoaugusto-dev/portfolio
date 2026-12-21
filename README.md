@@ -1,4 +1,28 @@
-# Portfólio — João Augusto de Freitas
+# Portfólio: João Augusto de Freitas
+
+Meu portfólio profissional, **no ar em [www.joaoaugusto.dev](https://www.joaoaugusto.dev)**: site bilíngue (português e inglês) com projetos, eventos, mídia, habilidades, jornada e cursos, mais um painel administrativo próprio para editar tudo sem mexer em código. Roda no meu servidor caseiro, com API, banco e armazenamento de arquivos próprios.
+
+![Página inicial](docs/screenshots/home-desktop.jpg)
+
+## O site
+
+| Eventos e apresentações | Habilidades |
+|---|---|
+| ![Eventos](docs/screenshots/eventos.jpg) | ![Habilidades](docs/screenshots/habilidades.jpg) |
+
+![Projetos, ordenáveis por relevância ou data](docs/screenshots/projetos.jpg)
+
+<img src="docs/screenshots/home-mobile.png" width="260" alt="Versão mobile">
+
+- **Seções:** sobre mim, eventos e apresentações, na mídia, habilidades, projetos (por relevância ou mais recentes), jornada, cursos complementares e contato.
+- **PT/EN** com troca animada de idioma.
+- **Painel administrativo** em `/estudio`: projetos, cursos, jornada, galeria, na mídia, skills, links, textos e seções, com reordenação e envio de arquivos.
+
+## Como é feito
+
+Next.js e React no `client/`; API Express com Sequelize e PostgreSQL no `server/`; login próprio (bcrypt + JWT); mídia guardada em bucket e entregue sempre pela API. Detalhes de infraestrutura, variáveis e deploy abaixo.
+
+## Infraestrutura e deploy
 
 Tudo no servidor caseiro (painel de hospedagem):
 
