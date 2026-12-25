@@ -272,6 +272,8 @@ export default function Sky() {
       kick();
     };
     const onLeave = () => { pointer.x = -999; };
+    // O rótulo é fixo na tela: rolou, ele sai, senão fica por cima do conteúdo que passa.
+    const hideLabel = () => setLabel(null);
     const onVisible = () => { if (!document.hidden) settle(); };
 
     resize();
@@ -311,6 +313,7 @@ export default function Sky() {
     const minute = setInterval(settle, 60e3);
     addEventListener("resize", resize);
     addEventListener("click", onClick);
+    addEventListener("scroll", hideLabel, { passive: true });
     if (mouse) addEventListener("pointermove", onMove, { passive: true });
     document.addEventListener("pointerleave", onLeave);
     document.addEventListener("visibilitychange", onVisible);
@@ -323,6 +326,7 @@ export default function Sky() {
       io.disconnect();
       removeEventListener("resize", resize);
       removeEventListener("click", onClick);
+      removeEventListener("scroll", hideLabel);
       removeEventListener("pointermove", onMove);
       document.removeEventListener("pointerleave", onLeave);
       document.removeEventListener("visibilitychange", onVisible);
@@ -336,7 +340,7 @@ export default function Sky() {
       <div className="grain" aria-hidden="true" />
       <p role="status" className="pointer-events-none fixed left-0 top-0 z-40" style={label ? { transform: `translate(${label.x}px, ${label.y}px)` } : undefined}>
         {label && (
-          <span key={label.id} className="rise block w-max -translate-x-1/2 text-center">
+          <span key={label.id} className="rise block w-max -translate-x-1/2 rounded-xl bg-surface px-4 py-2 text-center">
             <span className="block text-base font-semibold text-foreground">{lang === "en" ? label.en : label.pt}</span>
             <span className="block text-xs text-accent-2">
               {lang === "en" ? `${label.n} of ${label.total} constellations found` : `${label.n} de ${label.total} constelações achadas`}

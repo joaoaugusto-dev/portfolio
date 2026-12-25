@@ -2,10 +2,21 @@
 import { useEffect, useRef, useState } from "react";
 import { T, useLang } from "./I18n";
 import { BODY, LEGS, EYE } from "@/lib/sky/capybara";
+import { sunAlt } from "@/lib/sky/astro";
+import { sky } from "@/lib/sky/store";
 
 // Minijogo escondido: leve as capivaras antes de o sol nascer. Aceno ao projeto
 // Capivárias Abduzidas. Ponteiro ou dedo move o disco; segurar liga o feixe.
 const ROUND = 30e3;
+
+// O céu do site anda junto com o cronômetro: a rodada começa de madrugada e acaba
+// com o sol já acima da Serra, seja qual for a hora de verdade.
+function dawnToday() {
+  const midnight = Math.floor((Date.now() - 3 * 36e5) / 864e5) * 864e5 + 3 * 36e5; // 00h em São Paulo
+  let t = midnight;
+  while (t < midnight + 12 * 36e5 && sunAlt(t) < -0.8) t += 6e4;
+  return t + 75 * 6e4;
+}
 
 const best = () => {
   try { return +localStorage.getItem("capivaras") || 0; } catch { return 0; }
@@ -27,6 +38,8 @@ export default function Abduction({ onClose, link, title }) {
     const ufo = { x: 0, y: 0, tx: 0, on: false, power: 0, tilt: 0 };
     const keys = new Set();
     let herd = [];
+    const before = sky.offset();
+    const sunUp = dawnToday();
 
     const size = () => {
       const r = c.getBoundingClientRect();
@@ -71,6 +84,7 @@ export default function Abduction({ onClose, link, title }) {
       const dt = Math.min(0.05, (t - (last || t)) / 1000);
       last = t;
       const left = Math.max(0, ROUND - (t - t0));
+      sky.setOffset(sunUp - (left / ROUND) * 150 * 6e4 - Date.now());
 
       if (keys.has("ArrowLeft")) ufo.tx -= 520 * dt;
       if (keys.has("ArrowRight")) ufo.tx += 520 * dt;
@@ -185,6 +199,7 @@ export default function Abduction({ onClose, link, title }) {
     addEventListener("keyup", key);
     return () => {
       cancelAnimationFrame(raf);
+      sky.setOffset(before);
       removeEventListener("resize", size);
       c.removeEventListener("pointermove", aim);
       c.removeEventListener("pointerdown", down);

@@ -1,20 +1,10 @@
 "use client";
 import { useMemo, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Image from "next/image";
-import Star from "./Star";
 import Viewer from "./Viewer";
 import { useDialog } from "./Dialog";
 import { T, useLang } from "./I18n";
 import { sortGalleryByDate, groupByEvent, formatEventDate } from "@/lib/gallerySort";
-
-// Pilha na mesa: a foto da frente quase reta, as de trás abrindo em leque.
-const FAN = [
-  { rotate: -2, x: "0%", y: "0%" },
-  { rotate: 6, x: "9%", y: "-7%" },
-  { rotate: -8, x: "-9%", y: "-4%" },
-  { rotate: 11, x: "4%", y: "9%" },
-];
 
 function EventName({ g }) {
   // sem tradução cadastrada, o inglês cai no nome em PT
@@ -30,14 +20,12 @@ const Tape = () => (
 );
 
 export default function Gallery({ items = [] }) {
-  const [active, setActive] = useState(0);
+  const [all, setAll] = useState(false);
   const viewer = useDialog();
-  const reduced = useReducedMotion();
   const { lang } = useLang();
   const groups = useMemo(() => groupByEvent(sortGalleryByDate(items)), [items]);
 
   if (!groups.length) return null;
-  const g = groups[Math.min(active, groups.length - 1)];
 
   const open = (group, start = 0) =>
     viewer.show({
@@ -56,79 +44,48 @@ export default function Gallery({ items = [] }) {
         </div>
       </div>
 
-      {/* Desktop: a mesa no centro mostra, a lista embaixo escolhe. */}
+      {/* Desktop: um cartão por evento. Mostra duas fileiras; o resto abre no botão. */}
       <div className="wrap hidden lg:block">
-        <div className="relative">
-          <button
-            type="button"
-            onClick={() => open(g)}
-            aria-hidden
-            tabIndex={-1}
-            className="group mx-auto block w-[min(28rem,48svh)] cursor-zoom-in pt-4"
-          >
-            <span className="relative block aspect-[4/3]">
-              <AnimatePresence initial={false}>
-                {g.items
-                  .slice(0, 4)
-                  .map((it, i) => (
-                    <motion.span
-                      key={it.id}
-                      className="absolute inset-0"
-                      style={{ zIndex: 10 - i }}
-                      initial={reduced ? { opacity: 0, ...FAN[i] } : { opacity: 0, rotate: FAN[i].rotate + 16, x: "38%", y: "14%" }}
-                      animate={{ opacity: 1, ...FAN[i] }}
-                      exit={reduced ? { opacity: 0 } : { opacity: 0, rotate: FAN[i].rotate - 14, x: "-34%", y: "8%", transition: { duration: 0.24, ease: [0.23, 1, 0.32, 1] } }}
-                      transition={{ type: "spring", duration: 0.6, bounce: 0.18, delay: (3 - i) * 0.035 }}
-                    >
-                      <span className="absolute inset-0 rounded-lg bg-[#f1ede5] p-2.5 shadow-2xl shadow-black/60">
-                        {i === 0 && <Tape />}
-                        <span className="relative block h-full overflow-hidden rounded-[3px] bg-surface-2">
-                          <Image src={it.image} alt="" fill sizes="560px" className="object-cover" />
-                          {i > 0 && <span className="absolute inset-0 bg-background/45" />}
-                        </span>
+        <ul className="cards mx-auto max-w-6xl [--gx:1.5rem] [--gy:2.5rem] [--n:3]">
+          {(all ? groups : groups.slice(0, 6)).map((grp, i) => (
+            <li key={grp.key || `sem-evento-${i}`}>
+              <button type="button" onClick={() => open(grp)} className="group block w-full cursor-zoom-in text-center">
+                <span className="relative block pt-3">
+                  {/* Bordas de outras fotos aparecendo atrás: tem mais coisa ali dentro. */}
+                  {grp.items.length > 1 && (
+                    <span aria-hidden>
+                      <span className="absolute inset-x-7 top-0 h-8 rounded-t-xl bg-foreground/15" />
+                      <span className="absolute inset-x-3.5 top-1.5 h-8 rounded-t-xl bg-foreground/30" />
+                    </span>
+                  )}
+                  <span className="relative block aspect-[4/3] overflow-hidden rounded-xl bg-surface-2">
+                    <Image src={grp.items[0].image} alt="" fill sizes="380px" className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]" />
+                    {grp.items.length > 1 && (
+                      <span className="absolute bottom-3 right-3 flex items-center gap-2 rounded-full bg-background/85 px-3.5 py-1.5 text-sm font-medium text-foreground transition-colors duration-200 group-hover:bg-accent">
+                        <i className="fa-regular fa-images" aria-hidden />
+                        <T pt={`Ver ${grp.items.length} fotos`} en={`See ${grp.items.length} photos`} />
                       </span>
-                    </motion.span>
-                  ))
-                  .reverse()}
-              </AnimatePresence>
-            </span>
-            <span className="mt-11 flex items-center justify-center gap-2.5 text-base text-foreground">
-              <span className="link">
-                <T pt="Ver" en="See" /> <Count n={g.items.length} />
-              </span>
-              <i className="fa-solid fa-up-right-and-down-left-from-center text-xs text-muted" aria-hidden />
-            </span>
-          </button>
-          {/* A primeira foto de cada evento já vem na memória: o embaralhar não pisca. */}
-          <span aria-hidden className="pointer-events-none absolute h-px w-px overflow-hidden opacity-0">
-            {groups.map((grp) => (
-              <Image key={grp.items[0].id} src={grp.items[0].image} alt="" width={560} height={420} sizes="560px" />
-            ))}
-          </span>
-        </div>
-
-        <ul className="cards mx-auto mt-6 max-w-6xl [--gx:1.5rem] [--gy:0.25rem] [--n:3]">
-          {groups.map((grp, i) => {
-            const on = i === active;
-            return (
-              <li key={grp.key || `sem-evento-${i}`}>
-                <button
-                  type="button"
-                  onPointerEnter={(e) => e.pointerType === "mouse" && setActive(i)}
-                  onFocus={() => setActive(i)}
-                  onClick={() => open(grp)}
-                  className={`relative block w-full px-2 pb-2 pt-5 text-center transition-colors duration-200 ${on ? "text-foreground" : "text-muted"}`}
-                >
-                  <Star className={`absolute left-1/2 top-1 -ml-1.5 h-3 w-3 text-accent-2 transition-[opacity,transform] duration-300 ${on ? "opacity-100" : "rotate-90 opacity-0"}`} />
-                  <span className="block text-lg font-medium leading-snug tracking-[-0.015em] text-balance">
-                    <EventName g={grp} />
+                    )}
                   </span>
-                  <span className="mt-0.5 block text-[0.95rem]">{grp.eventDate && formatEventDate(grp.eventDate, lang)}</span>
-                </button>
-              </li>
-            );
-          })}
+                </span>
+                <span className="mt-4 block text-lg font-medium leading-snug tracking-[-0.015em] text-balance">
+                  <EventName g={grp} />
+                </span>
+                <span className="mt-1 flex justify-center gap-4 text-[0.95rem] text-muted">
+                  {grp.eventDate && <span>{formatEventDate(grp.eventDate, lang)}</span>}
+                </span>
+              </button>
+            </li>
+          ))}
         </ul>
+        {groups.length > 6 && (
+          <div className="mt-10 flex justify-center">
+            <button type="button" className="btn btn-ghost gap-2.5" aria-expanded={all} onClick={() => setAll(!all)}>
+              {all ? <T pt="Mostrar menos" en="Show less" /> : <T pt={`Ver todos os ${groups.length} eventos`} en={`See all ${groups.length} events`} />}
+              <i className={`fa-solid fa-chevron-${all ? "up" : "down"} text-sm`} aria-hidden />
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Celular: baralho pra passar com o dedo; toque abre o álbum. */}

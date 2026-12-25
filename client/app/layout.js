@@ -49,10 +49,10 @@ export const metadata = {
   // ícone). Mude o número se trocar a imagem.
   icons: {
     icon: [
-      { url: "/favicon.ico?v=2", sizes: "any" },
-      { url: "/images/icon.png?v=2", type: "image/png", sizes: "256x256" },
+      { url: "/favicon.ico?v=4", sizes: "any" },
+      { url: "/images/icon.png?v=4", type: "image/png", sizes: "256x256" },
     ],
-    apple: "/images/icon.png?v=2",
+    apple: "/images/icon.png?v=4",
   },
   openGraph: {
     type: "website",
@@ -60,7 +60,7 @@ export const metadata = {
     siteName: "João Augusto de Freitas - Portfolio",
     title: TITLE,
     description: DESC,
-    images: ["/images/me.jpg"],
+    images: ["/images/joao-augusto.jpg"],
     locale: "pt_BR",
     alternateLocale: "en_US",
   },
@@ -68,7 +68,7 @@ export const metadata = {
     card: "summary_large_image",
     title: TITLE,
     description: DESC,
-    images: ["/images/me.jpg"],
+    images: ["/images/joao-augusto.jpg"],
   },
   other: { "geo.region": "BR-SP", "geo.placename": "São João da Boa Vista" },
 };
@@ -81,7 +81,7 @@ const jsonLd = {
   name: "João Augusto de Freitas",
   alternateName: "João Augusto Dev",
   url: SITE + "/",
-  image: SITE + "/images/me.jpg",
+  image: SITE + "/images/joao-augusto.jpg",
   jobTitle: "Desenvolvedor de Software Full-Stack",
   description:
     "Desenvolvedor de software full-stack (dev) em São João da Boa Vista - SP, especializado em Flutter, Node.js, NestJS e ESP32/IoT.",

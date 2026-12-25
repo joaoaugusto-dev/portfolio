@@ -35,6 +35,24 @@ export function sunAlt(ms) {
   return altAz(ra, dec, siderealDeg(ms)).alt;
 }
 
+// Lua com os três termos principais: erra cerca de 1 grau, sobra pra desenhar.
+function moonEq(ms) {
+  const d = julian(ms) - 2451545;
+  const lon = (218.316 + 13.176396 * d + 6.289 * Math.sin((134.963 + 13.064993 * d) * RAD)) * RAD;
+  const lat = 5.128 * Math.sin((93.272 + 13.22935 * d) * RAD) * RAD;
+  const e = 23.439 * RAD;
+  const ra = Math.atan2(Math.sin(lon) * Math.cos(e) - Math.tan(lat) * Math.sin(e), Math.cos(lon)) / RAD;
+  const dec = Math.asin(Math.sin(lat) * Math.cos(e) + Math.cos(lat) * Math.sin(e) * Math.sin(lon)) / RAD;
+  return { ra, dec };
+}
+
+// Altitude e ângulo horário (-180..180; negativo = ainda subindo) do Sol ou da Lua.
+export function path(body, ms) {
+  const { ra, dec } = body === "moon" ? moonEq(ms) : sun(ms);
+  const lst = siderealDeg(ms);
+  return { alt: altAz(ra, dec, lst).alt, hour: ((((lst - ra) % 360) + 540) % 360) - 180 };
+}
+
 // Em que ponto do horizonte o sol nasce nesse dia (junho ~65, dezembro ~115).
 export function sunriseAz(ms) {
   return Math.acos(Math.sin(sun(ms).dec * RAD) / Math.cos(CITY.lat * RAD)) / RAD;

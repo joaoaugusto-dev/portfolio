@@ -59,7 +59,7 @@ function Entry({ item, small }) {
         <T pt={item.schoolPt} en={item.schoolEn} />
       </p>
       {(item.notePt || item.noteEn) && (
-        <p className="mt-1 text-base text-balance text-muted">
+        <p className="mt-1 whitespace-pre-line text-base text-balance text-muted">
           <T pt={item.notePt} en={item.noteEn} />
         </p>
       )}

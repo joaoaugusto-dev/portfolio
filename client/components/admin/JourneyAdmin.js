@@ -275,7 +275,8 @@ export default function JourneyAdmin({ token }) {
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="mb-1 block text-sm text-muted">Nota (PT)</label>
-            <input
+            <textarea
+              rows={2}
               value={form.notePt}
               onChange={(e) => setForm({ ...form, notePt: e.target.value })}
               placeholder="Concluído em 2024"
@@ -284,7 +285,8 @@ export default function JourneyAdmin({ token }) {
           </div>
           <div>
             <label className="mb-1 block text-sm text-muted">Nota (EN)</label>
-            <input
+            <textarea
+              rows={2}
               value={form.noteEn}
               onChange={(e) => setForm({ ...form, noteEn: e.target.value })}
               placeholder="Completed in 2024"
