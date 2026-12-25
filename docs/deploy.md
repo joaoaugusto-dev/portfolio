@@ -2,7 +2,7 @@
 
 ## Infraestrutura
 
-Três apps no meu servidor caseiro, atrás de um túnel da Cloudflare: `portfolio` (`client/`), `portfolio-api` (`server/`) e `portfolio-apex` (`apex/`).
+Três apps em servidor próprio, atrás de um túnel da Cloudflare: `portfolio` (`client/`), `portfolio-api` (`server/`) e `portfolio-apex` (`apex/`).
 
 | Recurso | Nome | Como chega na API |
 |---|---|---|

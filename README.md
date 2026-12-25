@@ -2,21 +2,21 @@
 
 [![CI](https://github.com/joaoaugusto-dev/portfolio/actions/workflows/ci.yml/badge.svg)](https://github.com/joaoaugusto-dev/portfolio/actions/workflows/ci.yml)
 
-Meu portfólio profissional, **no ar em [www.joaoaugusto.dev](https://www.joaoaugusto.dev)**: site bilíngue (português e inglês) com experiência, projetos, eventos, mídia, habilidades, jornada e cursos, mais um painel próprio para editar tudo sem mexer em código. Roda no meu servidor caseiro, com API, banco e armazenamento de arquivos próprios.
+Meu portfólio profissional, **no ar em [www.joaoaugusto.dev](https://www.joaoaugusto.dev)**: site bilíngue (português e inglês) com experiência, projetos, eventos, mídia, habilidades, jornada e cursos, mais um painel próprio para editar tudo sem mexer em código. Roda em infraestrutura própria, com API, banco de dados e armazenamento de arquivos.
 
-![Página inicial](docs/screenshots/home-desktop.jpg)
+![Página inicial](docs/screenshots/inicio.jpg)
 
 ## O site
 
 | Experiência profissional | Eventos e apresentações |
 |---|---|
-| ![Experiência](docs/screenshots/experiencia.jpg) | ![Eventos](docs/screenshots/eventos.jpg) |
+| ![Experiência](docs/screenshots/experiencia-profissional.jpg) | ![Eventos](docs/screenshots/galeria.jpg) |
 
 | Habilidades | Projetos |
 |---|---|
-| ![Habilidades](docs/screenshots/habilidades.jpg) | ![Projetos](docs/screenshots/projetos.jpg) |
+| ![Habilidades](docs/screenshots/mapa-habilidades.jpg) | ![Projetos](docs/screenshots/meus-projetos.jpg) |
 
-<img src="docs/screenshots/home-mobile.jpg" width="260" alt="Versão para celular">
+<img src="docs/screenshots/inicio-celular.jpg" width="260" alt="Versão para celular">
 
 - **Seções:** sobre mim, experiência profissional, eventos, na mídia, habilidades, projetos, jornada, cursos e contato. Ordem e visibilidade definidas no painel.
 - **Céu real:** o fundo mostra as estrelas, o Sol e a Lua sobre São João da Boa Vista na hora da visita, calculados em `client/lib/sky/`.
@@ -51,7 +51,7 @@ npm install && npm run dev          # http://localhost:3000
 
 ## Infraestrutura
 
-Três apps em contêiner no meu servidor caseiro, atrás de um túnel da Cloudflare, com Postgres e bucket próprios. Variáveis, deploy, login do painel e envio de arquivos: [docs/deploy.md](docs/deploy.md).
+Três apps em contêiner, em servidor próprio, com Postgres e bucket privados e entrega pela Cloudflare. Variáveis, deploy, login do painel e envio de arquivos: [docs/deploy.md](docs/deploy.md).
 
 ## Contato
 
