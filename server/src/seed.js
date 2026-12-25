@@ -71,13 +71,14 @@ const siteTexts = [
 
 const homeSections = [
   { key: "about", order: 0, visible: true },
-  { key: "gallery", order: 1, visible: true },
-  { key: "skills", order: 2, visible: true },
-  { key: "projects", order: 3, visible: true },
-  { key: "news", order: 4, visible: true },
-  { key: "journey", order: 5, visible: true },
-  { key: "courses", order: 6, visible: true },
-  { key: "contact", order: 7, visible: true },
+  { key: "experience", order: 1, visible: true },
+  { key: "gallery", order: 2, visible: true },
+  { key: "skills", order: 3, visible: true },
+  { key: "projects", order: 4, visible: true },
+  { key: "news", order: 5, visible: true },
+  { key: "journey", order: 6, visible: true },
+  { key: "courses", order: 7, visible: true },
+  { key: "contact", order: 8, visible: true },
 ];
 
 // Idempotente: só popula uma tabela se ela estiver vazia, então é seguro

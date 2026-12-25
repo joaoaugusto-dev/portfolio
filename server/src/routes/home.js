@@ -8,6 +8,7 @@ const SocialLink = require("../models/SocialLink");
 const Skill = require("../models/Skill");
 const SiteText = require("../models/SiteText");
 const HomeSection = require("../models/HomeSection");
+const Experience = require("../models/Experience");
 
 const router = express.Router();
 
@@ -25,7 +26,7 @@ const router = express.Router();
 // As rotas individuais continuam existindo: o admin usa cada uma, e `lib/api.js`
 // cai nelas se esta falhar.
 router.get("/", async (req, res) => {
-  const [projects, courses, journey, gallery, socialLinks, skills, siteTexts, homeSections, news] =
+  const [projects, courses, journey, gallery, socialLinks, skills, siteTexts, homeSections, news, experience] =
     await Promise.all([
       Project.findAll({ order: [["order", "ASC"]] }),
       Course.findAll({ order: [["order", "ASC"]] }),
@@ -36,9 +37,10 @@ router.get("/", async (req, res) => {
       SiteText.findAll({ order: [["group", "ASC"], ["order", "ASC"], ["id", "ASC"]] }),
       HomeSection.findAll({ order: [["order", "ASC"]] }),
       newsRouter.list(),
+      Experience.findAll({ order: [["start", "DESC"]] }),
     ]);
 
-  res.json({ projects, courses, journey, gallery, socialLinks, skills, siteTexts, homeSections, news });
+  res.json({ projects, courses, journey, gallery, socialLinks, skills, siteTexts, homeSections, news, experience });
 });
 
 module.exports = router;

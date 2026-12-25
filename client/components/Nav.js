@@ -17,6 +17,7 @@ const GLYPHS = ["{}", "</>", ";", "$", "#", "()", "=>", "[]", "&&", "0", "1"];
 
 const ALL_LINKS = [
   ["sobre", "Sobre", "About", "fa-solid fa-user", "about"],
+  ["experiencia", "Experiência", "Experience", "fa-solid fa-briefcase", "experience"],
   ["galeria", "Galeria", "Gallery", "fa-solid fa-images", "gallery"],
   ["skills", "Habilidades", "Skills", "fa-solid fa-code", "skills"],
   ["projetos", "Projetos", "Projects", "fa-solid fa-diagram-project", "projects"],
@@ -157,7 +158,7 @@ export default function Nav({ texts, order }) {
           className="absolute bottom-0 left-0 h-0.5 w-full origin-left scale-x-0 bg-accent-2"
           aria-hidden
         />
-        <nav className="wrap flex h-16 items-center justify-between gap-6 md:h-[4.25rem]">
+        <nav className="wrap flex h-16 items-center justify-between gap-3 md:h-[4.25rem] xl:gap-6">
           {isHome ? (
             <button
               type="button"
@@ -194,13 +195,13 @@ export default function Nav({ texts, order }) {
 
           {isHome && (
             <>
-              <div className="hidden items-center whitespace-nowrap text-[0.9rem] text-muted lg:flex xl:text-[0.95rem]">
+              <div className="hidden items-center whitespace-nowrap text-[0.8rem] text-muted lg:flex xl:text-[0.95rem]">
                 {links.map(([id, pt, en]) => (
                   <a
                     key={id}
                     href={`#${id}`}
                     aria-current={active === id ? "true" : undefined}
-                    className="relative px-2 py-2.5 transition-colors duration-200 hover:text-foreground aria-[current]:text-foreground xl:px-3.5"
+                    className="relative px-1.5 py-2.5 transition-colors duration-200 hover:text-foreground aria-[current]:text-foreground xl:px-3.5"
                   >
                     <T pt={pt} en={en} />
                     {active === id && (

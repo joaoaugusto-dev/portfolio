@@ -103,6 +103,10 @@ export async function getJourney(opts = CACHED) {
   return getJSON("/api/journey", opts);
 }
 
+export async function getExperience(opts = CACHED) {
+  return getJSON("/api/experience", opts);
+}
+
 export async function getGallery(opts = CACHED) {
   return getJSON("/api/gallery", opts);
 }
@@ -230,6 +234,12 @@ export const api = {
     authedFetch(`/api/courses/${id}`, token, { method: "DELETE" }),
   reorderCourses: (token, ids) =>
     authedFetch("/api/courses/reorder", token, { method: "PUT", body: JSON.stringify({ ids }) }),
+  createExperience: (token, data) =>
+    authedFetch("/api/experience", token, { method: "POST", body: JSON.stringify(data) }),
+  updateExperience: (token, id, data) =>
+    authedFetch(`/api/experience/${id}`, token, { method: "PUT", body: JSON.stringify(data) }),
+  deleteExperience: (token, id) =>
+    authedFetch(`/api/experience/${id}`, token, { method: "DELETE" }),
   createJourneyItem: (token, data) =>
     authedFetch("/api/journey", token, { method: "POST", body: JSON.stringify(data) }),
   updateJourneyItem: (token, id, data) =>

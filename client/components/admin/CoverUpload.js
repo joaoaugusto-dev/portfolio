@@ -5,7 +5,7 @@ import { api } from "@/lib/api";
 
 // Upload direto de capa (curso/projeto): o servidor comprime e converte pra webp
 // e devolve a URL final — o campo abaixo só guarda o resultado.
-export default function CoverUpload({ token, value, onChange }) {
+export default function CoverUpload({ token, value, onChange, label = "Imagem" }) {
   const [over, setOver] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
@@ -27,7 +27,7 @@ export default function CoverUpload({ token, value, onChange }) {
 
   return (
     <div>
-      <label className="mb-1 block text-sm text-muted">Imagem</label>
+      <label className="mb-1 block text-sm text-muted">{label}</label>
       <div
         onDragOver={(e) => {
           e.preventDefault();

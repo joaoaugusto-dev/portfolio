@@ -15,6 +15,7 @@ const skillsRouter = require("./routes/skills");
 const siteTextsRouter = require("./routes/siteTexts");
 const homeSectionsRouter = require("./routes/homeSections");
 const homeRouter = require("./routes/home");
+const experienceRouter = require("./routes/experience");
 const seed = require("./seed");
 
 const app = express();
@@ -60,6 +61,7 @@ app.use("/api/covers", coversRouter);
 app.use("/api/courses", coursesRouter);
 app.use("/api/news", newsRouter);
 app.use("/api/journey", journeyRouter);
+app.use("/api/experience", experienceRouter);
 app.use("/api/gallery", galleryRouter);
 app.use("/api/social-links", socialLinksRouter);
 app.use("/api/skills", skillsRouter);

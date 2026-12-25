@@ -8,6 +8,7 @@ import { Toast, useToast } from "@/components/Fx";
 
 const sectionMeta = {
   about: { label: "Sobre Mim", icon: "fa-solid fa-user" },
+  experience: { label: "Experiência Profissional", icon: "fa-solid fa-briefcase" },
   gallery: { label: "Galeria", icon: "fa-solid fa-images" },
   skills: { label: "Habilidades", icon: "fa-solid fa-layer-group" },
   projects: { label: "Projetos", icon: "fa-solid fa-diagram-project" },

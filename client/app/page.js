@@ -6,6 +6,7 @@ import Skills from "@/components/Skills";
 import ProjectsGrid from "@/components/ProjectsGrid";
 import Timeline from "@/components/Timeline";
 import Courses from "@/components/Courses";
+import Experience from "@/components/Experience";
 import News from "@/components/News";
 import Contact from "@/components/Contact";
 import Footer from "@/components/Footer";
@@ -22,7 +23,7 @@ export const revalidate = 60;
 // Ordem fixa de fallback: se a API do banco de seções estiver fora do ar ou a
 // tabela ainda não tiver sido semeada, a home cai nessa ordem em vez de sumir
 // seções inteiras.
-const DEFAULT_ORDER = ["about", "gallery", "skills", "projects", "news", "journey", "courses", "contact"];
+const DEFAULT_ORDER = ["about", "experience", "gallery", "skills", "projects", "news", "journey", "courses", "contact"];
 
 export default async function Home() {
   // Uma chamada pro conteúdo, não oito: getHome() traz as 8 listas da API numa requisição só
@@ -45,6 +46,7 @@ export default async function Home() {
     skills = [],
     homeSections = [],
     news = [],
+    experience = [],
   } = home;
 
   // getHome() falhando vira {} lá em cima. Se TUDO voltou vazio a API caiu, e
@@ -75,6 +77,7 @@ export default async function Home() {
         courseCount={courses.length + journey.filter((j) => !j.parentId).length}
       />
     ),
+    experience: <Experience key="experience" items={experience} />,
     gallery: <Gallery key="gallery" items={gallery} />,
     skills: <Skills key="skills" tech={tech} soft={soft} />,
     projects: <ProjectsGrid key="projects" projects={projects} />,

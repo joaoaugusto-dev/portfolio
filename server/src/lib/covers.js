@@ -3,7 +3,7 @@ const { headObject, deleteObjects } = require("./storage");
 const { removeUsage } = require("./storageCap");
 
 // Tabelas cujas linhas podem citar uma capa (/api/covers/<uuid>.webp).
-const TABLES = ["GalleryItems", "Projects", "Courses", "NewsItems"];
+const TABLES = ["GalleryItems", "Projects", "Courses", "NewsItems", "Experiences"];
 const keyOf = (url) => /^\/api\/covers\/([0-9a-f-]{36}\.webp)$/.exec(url || "")?.[1];
 
 // Apaga a capa do bucket se nenhuma linha usa mais. Procura no texto da linha
