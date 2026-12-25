@@ -6,10 +6,8 @@ const { removeUsage } = require("./storageCap");
 const TABLES = ["GalleryItems", "Projects", "Courses", "NewsItems", "Experiences"];
 const keyOf = (url) => /^\/api\/covers\/([0-9a-f-]{36}\.webp)$/.exec(url || "")?.[1];
 
-// Apaga a capa do bucket se nenhuma linha usa mais. Procura no texto da linha
-// inteira, não só na coluna de imagem: a mesma URL pode ter sido colada em outro
-// item ou dentro de uma descrição. Chame DEPOIS de salvar a troca — assim o item
-// nunca fica apontando pra um arquivo que já sumiu.
+// Apaga a capa se nenhuma linha usa mais. Procura no texto da linha inteira: a URL pode
+// estar numa descrição. Chamar depois de salvar a troca.
 // ponytail: uma varredura por troca; com milhares de linhas, um índice de referências.
 async function releaseCover(url) {
   const key = keyOf(url);
@@ -24,7 +22,7 @@ async function releaseCover(url) {
   return true;
 }
 
-// Melhor esforço: falhar a limpeza não pode desfazer um salvamento que deu certo.
+// Falha na limpeza não desfaz o que já foi salvo.
 function releaseCoverLater(url) {
   releaseCover(url).catch((err) => console.error(`Falha ao apagar a capa antiga ${url}:`, err.message));
 }

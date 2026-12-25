@@ -2,8 +2,7 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { TOKEN_KEY, login } from "./api";
 
-// JWT do painel (POST /api/auth/login), guardado no localStorage.
-// O payload é só lido aqui pra saber se venceu — quem valida de verdade é a API.
+// JWT do painel, no localStorage. Aqui só se lê o vencimento; quem valida é a API.
 const EVENT = "admin-session";
 
 function readToken() {

@@ -4,9 +4,8 @@ import { motion, useReducedMotion } from "framer-motion";
 import { T, useLang } from "./I18n";
 import { skillCats } from "@/lib/skillCats";
 
-// Cada categoria é uma constelação. Os nós andam em zigue-zague pela grade (o CSS
-// .starmap cuida disso), então vizinhos na lista são vizinhos na tela em qualquer
-// largura e com qualquer quantidade cadastrada. As linhas são medidas do DOM.
+// Cada categoria é uma constelação. A grade em zigue-zague (.starmap no CSS) mantém
+// vizinhos na lista vizinhos na tela; as linhas são medidas do DOM.
 const RANK = Object.fromEntries(skillCats.map(([k], i) => [k, i]));
 
 export default function Skills({ tech = [], soft = [] }) {

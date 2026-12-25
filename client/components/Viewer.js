@@ -4,14 +4,13 @@ import Image from "next/image";
 import Dialog from "./Dialog";
 import { T, useLang } from "./I18n";
 
-// Visor de fotos e certificados. A rolagem lateral é a do próprio aparelho
-// (scroll-snap), então o arrasto no celular tem a inércia certa de graça.
+// Visor de fotos e certificados, com scroll-snap nativo.
 // items: [{ id, src, pt, en }]
 export default function Viewer({ open, onClose, items = [], start = 0, title }) {
   const { lang } = useLang();
   return (
     <Dialog open={open} onClose={onClose} label={title} sheet={false} className="h-dvh w-screen">
-      {/* Desmonta fechado: um álbum de 39 fotos não fica pendurado na página. */}
+      {/* Desmonta ao fechar. */}
       {items.length > 0 && <Strip key={`${items[0].id}-${start}-${open}`} {...{ items, start, title, onClose, lang, open }} />}
     </Dialog>
   );

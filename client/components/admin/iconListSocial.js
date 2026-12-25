@@ -1,5 +1,4 @@
-// Ícones curados pra redes sociais / contato: marcas (fa-brands) + alguns
-// fa-solid genéricos. Terceiro item de cada entrada é o prefixo do estilo.
+// Ícones para redes e contato. O terceiro item é o prefixo do estilo.
 const ICONS = [
   ["envelope", "email e-mail contato", "fa-solid"],
   ["globe", "site website blog", "fa-solid"],

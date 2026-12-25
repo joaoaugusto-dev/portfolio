@@ -1,8 +1,7 @@
 const { DataTypes } = require("sequelize");
 const sequelize = require("../db");
 
-// Experiência profissional. Datas em "AAAA-MM"; sem `end`, é a atual. Sem coluna
-// de ordem: o site ordena pelas datas.
+// Datas em "AAAA-MM"; sem `end`, é a atual. O site ordena pelas datas.
 const month = { is: /^\d{4}-(0[1-9]|1[0-2])$/ };
 
 const Experience = sequelize.define("Experience", {

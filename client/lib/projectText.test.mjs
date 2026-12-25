@@ -1,4 +1,4 @@
-// node lib/projectText.test.mjs [home.json] — com o arquivo, confere que nenhum texto real se perde.
+// node lib/projectText.test.mjs [home.json]: com o arquivo, confere que nenhum texto real se perde.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { blocks, excerpt } from "./projectText.js";

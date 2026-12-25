@@ -10,9 +10,7 @@ export async function generateMetadata({ params }) {
   const { name } = await params;
   const media = await getMedia(name).catch(() => null);
   if (!media) return { title: "Mídia não encontrada" };
-  // pdf/outros não têm frame nenhum pra tirar prévia — em vez de deixar cair
-  // no og:image padrão do site (a minha foto, definida no layout raiz), usa
-  // um ícone estático na paleta de cores do site.
+  // PDF e outros não têm frame para prévia: usam um ícone estático.
   const image =
     media.kind === "image"
       ? media.url

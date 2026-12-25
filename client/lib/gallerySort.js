@@ -1,6 +1,4 @@
-// Mais recente primeiro; sem data vai pro fim. "YYYY-MM-DD" compara certo
-// como string, sem precisar passar por Date. Usado na home (Gallery.js) e no
-// admin (GalleryAdmin.js) pra mostrarem a mesma ordem.
+// Mais recente primeiro; sem data vai para o fim. "YYYY-MM-DD" ordena certo como string.
 export function sortGalleryByDate(items) {
   return [...items].sort((a, b) => {
     if (!a.eventDate && !b.eventDate) return 0;
@@ -10,15 +8,12 @@ export function sortGalleryByDate(items) {
   });
 }
 
-// Chave da "pasta": nome do evento + data. Só o nome PT entra na chave — o
-// nome EN é tradução da mesma pasta, não outra pasta.
+// Chave do evento: nome em português + data.
 export function eventKey(it) {
   return it.eventName ? `${it.eventName}|${it.eventDate || ""}` : null;
 }
 
-// Agrupa por corridas consecutivas do mesmo evento — o array já chega ordenado
-// por data (mais recente primeiro), então fotos do mesmo evento sempre ficam
-// adjacentes. Fotos sem evento caem num grupo sem título (key null).
+// Agrupa fotos vizinhas do mesmo evento (a lista já chega ordenada). Sem evento, key null.
 export function groupByEvent(items) {
   const groups = [];
   for (const it of items) {
@@ -37,8 +32,7 @@ export function groupByEvent(items) {
   return groups;
 }
 
-// "YYYY-MM-DD" -> Date local, sem passar por UTC (evita cair no dia anterior
-// em fusos negativos, tipo Brasil).
+// Data local: em UTC cairia no dia anterior no Brasil.
 export function formatEventDate(dateStr, lang = "pt") {
   if (!dateStr) return "";
   const [y, m, d] = dateStr.split("-").map(Number);

@@ -3,9 +3,7 @@ const Skill = require("./models/Skill");
 const SiteText = require("./models/SiteText");
 const HomeSection = require("./models/HomeSection");
 
-// Conteúdo que virou editável no admin, populado uma vez só (por tabela vazia)
-// com o que já estava hardcoded nos componentes antes dessa migração — assim
-// o site não muda de aparência no primeiro boot com as tabelas novas.
+// Conteúdo inicial, gravado só em tabela vazia.
 
 const socialLinks = [
   { label: "Email", href: "mailto:contato@joaoaugusto.dev", icon: "fa-solid fa-envelope", order: 0 },
@@ -81,14 +79,13 @@ const homeSections = [
   { key: "contact", order: 8, visible: true },
 ];
 
-// Idempotente: só popula uma tabela se ela estiver vazia, então é seguro
-// rodar em todo boot (sem precisar de uma ferramenta de migration separada).
+// Roda em todo boot: só preenche tabela vazia.
 async function seed() {
   if (!(await SocialLink.count())) await SocialLink.bulkCreate(socialLinks);
   if (!(await Skill.count())) await Skill.bulkCreate(skills);
   if (!(await SiteText.count())) await SiteText.bulkCreate(siteTexts);
   if (!(await HomeSection.count())) await HomeSection.bulkCreate(homeSections);
-  // Banco já existente: seção nova entra no fim (o admin reordena), sem mexer nas outras.
+  // Banco existente: seção nova entra no fim.
   else {
     const have = new Set((await HomeSection.findAll()).map((s) => s.key));
     const max = (await HomeSection.max("order")) ?? -1;

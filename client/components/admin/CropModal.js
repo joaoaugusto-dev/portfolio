@@ -32,9 +32,7 @@ export async function cropToBlob(src, area) {
   return new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.92));
 }
 
-// Tela cheia de recorte, usada tanto no envio de uma foto só
-// (ImageCropUpload) quanto no envio em massa da galeria (GalleryAdmin).
-// Devolve o Blob recortado em onConfirm; quem chama decide o que fazer com ele.
+// Recorte em tela cheia. Devolve o Blob em onConfirm.
 export default function CropModal({ src, naturalAspect = 1, busy = false, confirmLabel = "Cortar", onCancel, onConfirm }) {
   const [aspect, setAspect] = useState(naturalAspect);
   const [crop, setCrop] = useState({ x: 0, y: 0 });
@@ -48,8 +46,7 @@ export default function CropModal({ src, naturalAspect = 1, busy = false, confir
     onConfirm(await cropToBlob(src, area));
   }
 
-  // Portal no body: renderizado dentro do formulário (Spot), o modal herdava o
-  // contexto dele e piscava entre o campo e a tela cheia.
+  // Portal no body: dentro do formulário o modal herdaria o contexto de empilhamento dele.
   return createPortal(
     <motion.div
       onPointerMove={(e) => e.stopPropagation()}

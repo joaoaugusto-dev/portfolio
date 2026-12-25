@@ -1,8 +1,7 @@
 const { DataTypes } = require("sequelize");
 const sequelize = require("../db");
 
-// A lista de `key`s é fixa (uma por componente real da home) — sem
-// create/delete na rota, só ordem e visibilidade.
+// Lista fixa: uma `key` por componente da home. Só ordem e visibilidade mudam.
 const HomeSection = sequelize.define("HomeSection", {
   key: { type: DataTypes.STRING, allowNull: false, unique: true },
   order: { type: DataTypes.INTEGER, defaultValue: 0 },

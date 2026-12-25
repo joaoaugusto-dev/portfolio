@@ -6,16 +6,11 @@ import Sky from "@/components/Sky";
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
-// Fixo, e com www: o apex responde 308 pro www, então quando isso vinha de
-// NEXT_PUBLIC_SITE_URL (que já esteve no apex) o <link rel="canonical">
-// apontava pra uma URL que redireciona. Canonical que redireciona é sinal
-// conflitante — o Google tem que reconciliar sozinho qual versão indexar.
-// robots.txt, sitemap e llms.txt já usavam www; agora tudo fala a mesma coisa.
+// Com www: o domínio raiz responde 308, e canonical não pode redirecionar.
 const SITE = "https://www.joaoaugusto.dev";
-// Até ~60 caracteres: além disso o Google corta o título no resultado. O antigo
-// tinha 87 e virava "...Desenvolvedor de Software Full-Stack em São Joã...".
+// Até ~60 caracteres, senão o Google corta o título.
 const TITLE = "João Augusto de Freitas | Desenvolvedor Full-Stack";
-// Até ~160: o que passa disso o Google trunca com reticências no snippet.
+// Até ~160 caracteres, senão o Google corta a descrição.
 const DESC =
   "Portfólio de João Augusto de Freitas, desenvolvedor full-stack em São João da Boa Vista - SP. Projetos em Flutter, Node.js, NestJS e ESP32/IoT.";
 
@@ -37,16 +32,9 @@ export const metadata = {
   authors: [{ name: "João Augusto de Freitas", url: SITE }],
   creator: "João Augusto de Freitas",
   robots: { index: true, follow: true },
-  // Só canonical, sem hreflang: o inglês é troca no cliente (ver I18nProvider),
-  // o servidor manda o MESMO HTML em PT pra /?lang=en. Declarar isso como versão
-  // "en" era hreflang falso, e fazia o Google indexar duas URLs com conteúdo
-  // idêntico competindo entre si. Com canonical "/" em todas, ?lang=pt e
-  // ?lang=en passam a consolidar a autoridade na home em vez de dividir.
+  // Só canonical, sem hreflang: o inglês é trocado no cliente e o HTML é o mesmo nas duas línguas.
   alternates: { canonical: "/" },
-  // Google prefers an icon >= 48px; o .ico só tem 16/32 e aparecia errado na busca.
-  // ?v= troca a URL quando o ícone precisa ser rebuscado: o navegador guarda até
-  // a FALHA (na troca de DNS da Vercel pro servidor, quem pegou o 404 ficou sem
-  // ícone). Mude o número se trocar a imagem.
+  // O Google pede ícone de 48px ou mais. Trocou a imagem? Suba o ?v=, o navegador guarda a antiga.
   icons: {
     icon: [
       { url: "/favicon.ico?v=4", sizes: "any" },
@@ -116,19 +104,10 @@ export default function RootLayout({ children }) {
       className={`${geistSans.variable} ${geistMono.variable} h-full`}
       data-scroll-behavior="smooth"
     >
-      {/* suppressHydrationWarning: extensões de "dark mode" (ex.: Dark Reader) injetam
-          um <style> irmão do <link> aqui dentro antes do React hidratar. É um filho a
-          mais, não um mismatch de atributo — por isso a flag vai no pai (<head>), não
-          no <link>: suppressHydrationWarning só cobre um nível abaixo de onde é posta. */}
+      {/* suppressHydrationWarning: extensões de tema escuro injetam um <style> aqui antes da hidratação. */}
       <head suppressHydrationWarning>
-        {/* O Font Awesome vem de outro domínio, e como <link rel="stylesheet"> ele
-            bloqueava a primeira pintura: o celular ainda tinha que resolver DNS,
-            abrir TLS e baixar 20KB no cdnjs antes de desenhar qualquer texto.
-            Injetado por script com media="print", ele nunca é render-blocking —
-            o onload devolve pra "all" e os ícones entram logo depois. Só ícone
-            depende dele, então o pior caso é um ícone aparecer alguns ms atrasado.
-            Continua sendo CDN (e não next/font ou bundle) porque os ícones são
-            dado: o admin escolhe "fa-solid fa-x" no IconPicker e isso vai pro banco. */}
+        {/* media="print" até carregar: o CSS dos ícones não bloqueia a primeira pintura.
+            Vem do CDN inteiro porque o ícone é escolhido no painel e gravado no banco. */}
         <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossOrigin="anonymous" />
         <script
           dangerouslySetInnerHTML={{

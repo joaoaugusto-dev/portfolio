@@ -1,10 +1,7 @@
 const { Readable } = require("stream");
 
-// Bucket do painel de hospedagem: o painel injeta BUCKET_URL, BUCKET_NAME e
-// BUCKET_TOKEN quando o bucket é ligado ao app. Não é S3 — é a API HTTP do
-// painel, com Bearer. Privado: nenhum arquivo sai direto daqui pro navegador,
-// tudo passa proxiado pela API (routes/files.js e covers.js). Capas ficam no
-// prefixo "covers/"; mídia na raiz, com a mesma chave de antes.
+// Bucket do hosting: API HTTP com Bearer, não S3. É privado, tudo sai pela API
+// (routes/files.js e covers.js). Capas no prefixo "covers/", mídia na raiz.
 const base = (process.env.BUCKET_URL || "").replace(/\/+$/, "");
 const bucket = process.env.BUCKET_NAME;
 const token = process.env.BUCKET_TOKEN;
@@ -19,8 +16,7 @@ function call(path, init = {}) {
   });
 }
 
-// `body`: Buffer, ou um stream (o req de um upload) — nesse caso `size` é
-// obrigatório: a API do bucket recusa envio sem Content-Length (413 em chunked).
+// `body`: Buffer ou stream. Com stream, `size` é obrigatório: o bucket recusa envio sem Content-Length.
 async function uploadObject(key, body, contentType, size = body.length) {
   const res = await call(`/api/bucket/upload?${q(key)}`, {
     method: "POST",
@@ -31,9 +27,7 @@ async function uploadObject(key, body, contentType, size = body.length) {
   if (!res.ok) throw new Error(`bucket: envio falhou (${res.status})`);
 }
 
-// null quando o objeto não existe — quem chama trata como 404, não como erro.
-// `range` (ex.: "bytes=0-1023") é repassado como está: a API do bucket responde
-// 206 com Content-Range, que é o que o <video> precisa pra tocar e arrastar a barra.
+// null quando o objeto não existe. `range` é repassado e responde 206 com Content-Range.
 async function get(key, range, method = "GET") {
   const res = await call(`/api/bucket/file?${q(key)}`, { method, headers: range ? { Range: range } : {} });
   if (res.status === 404) return null;
@@ -47,9 +41,7 @@ async function get(key, range, method = "GET") {
   };
 }
 
-// Pro /raw de vídeo/arquivo: devolve o stream pra dar pipe direto na resposta,
-// sem bufferizar. Destruir o stream (cliente cancelou um seek) cancela o fetch
-// do bucket junto, em vez de continuar baixando o resto do arquivo à toa.
+// Stream para a resposta. Destruir o stream cancela a leitura no bucket.
 async function streamObject(key, range) {
   const obj = await get(key, range);
   if (!obj) return null;
@@ -64,7 +56,7 @@ async function headObject(key) {
   return meta;
 }
 
-// Apagar o que já não existe conta como feito (404), igual ao S3.
+// Apagar o que não existe (404) conta como feito.
 async function deleteObjects(keys) {
   for (const key of keys.filter(Boolean)) {
     const res = await call("/api/bucket/rm", {
@@ -76,9 +68,7 @@ async function deleteObjects(keys) {
   }
 }
 
-// Pra quem lê por HTTP sozinho (o ffmpeg, em lib/poster): URL do objeto e os
-// cabeçalhos de auth no formato do `-headers` do ffmpeg. Com isso ele pede só os
-// pedaços que precisa (Range), em vez de receber o vídeo inteiro por pipe.
+// URL e cabeçalhos no formato do `-headers` do ffmpeg (lib/poster).
 const objectUrl = (key) => `${base}/api/bucket/file?${q(key)}`;
 const httpHeaders = `Authorization: Bearer ${token}\r\nX-Requested-With: hosting\r\n`;
 

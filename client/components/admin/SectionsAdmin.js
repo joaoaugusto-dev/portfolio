@@ -2,9 +2,9 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { getHomeSections, api, FRESH } from "@/lib/api";
-import { revalidateHome } from "@/lib/actions";
 import useReorder from "@/lib/useReorder";
 import { Toast, useToast } from "@/components/Fx";
+import { MoveButtons, publish, SaveOrder } from "@/components/admin/ui";
 
 const sectionMeta = {
   about: { label: "Sobre Mim", icon: "fa-solid fa-user" },
@@ -46,9 +46,7 @@ export default function SectionsAdmin({ token }) {
     try {
       setSections(await api.reorderHomeSections(token, sections.map((s) => s.key)));
       notify("Ordem salva");
-      revalidateHome().catch(() =>
-        notify("Salvo, mas não consegui atualizar a home — atualize a página do admin e tente de novo.", "error"),
-      );
+      publish(notify);
     } catch (err) {
       setError(err.message);
       refresh();
@@ -65,9 +63,7 @@ export default function SectionsAdmin({ token }) {
     try {
       const updated = await api.setHomeSectionVisible(token, s.key, !s.visible);
       setSections((list) => list.map((x) => (x.key === s.key ? updated : x)));
-      revalidateHome().catch(() =>
-        notify("Salvo, mas não consegui atualizar a home — atualize a página do admin e tente de novo.", "error"),
-      );
+      publish(notify);
     } catch (err) {
       notify(err.message, "error");
     } finally {
@@ -81,21 +77,7 @@ export default function SectionsAdmin({ token }) {
         <h2 className="text-lg font-semibold">
           Seções da home <span className="text-muted">({sections.length})</span>
         </h2>
-        <AnimatePresence>
-          {dirty && (
-            <motion.button
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9 }}
-              onClick={saveOrder}
-              disabled={reordering}
-              className="btn btn-primary sheen shrink-0 px-3 py-1.5 text-xs disabled:opacity-50"
-            >
-              {reordering && <i className="fa-solid fa-circle-notch fa-spin" aria-hidden />}
-              {reordering ? "Salvando..." : "Salvar ordem"}
-            </motion.button>
-          )}
-        </AnimatePresence>
+        <SaveOrder dirty={dirty} saving={reordering} onSave={saveOrder} />
       </div>
       <p className="-mt-1 text-xs text-muted">
         Use as setas para mudar a ordem na home e o interruptor para esconder uma seção sem excluir o
@@ -119,28 +101,7 @@ export default function SectionsAdmin({ token }) {
                 s.visible ? "" : "opacity-50"
               }`}
             >
-              <div className="flex shrink-0 flex-col gap-0.5">
-                <motion.button
-                  type="button"
-                  whileTap={{ y: -2 }}
-                  onClick={() => moveUp(i)}
-                  disabled={i === 0}
-                  aria-label="Mover para cima"
-                  className="flex h-5 w-7 items-center justify-center rounded border border-white/10 text-[10px] text-muted transition-colors hover:border-accent hover:text-accent-2 disabled:pointer-events-none disabled:opacity-30"
-                >
-                  <i className="fa-solid fa-chevron-up" aria-hidden />
-                </motion.button>
-                <motion.button
-                  type="button"
-                  whileTap={{ y: 2 }}
-                  onClick={() => moveDown(i)}
-                  disabled={i === sections.length - 1}
-                  aria-label="Mover para baixo"
-                  className="flex h-5 w-7 items-center justify-center rounded border border-white/10 text-[10px] text-muted transition-colors hover:border-accent hover:text-accent-2 disabled:pointer-events-none disabled:opacity-30"
-                >
-                  <i className="fa-solid fa-chevron-down" aria-hidden />
-                </motion.button>
-              </div>
+              <MoveButtons first={i === 0} last={i === sections.length - 1} onUp={() => moveUp(i)} onDown={() => moveDown(i)} />
 
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-background text-accent-2">
                 <i className={meta.icon} aria-hidden />

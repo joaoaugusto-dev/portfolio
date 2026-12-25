@@ -4,7 +4,7 @@ const path = require("path");
 const { pipeline } = require("stream/promises");
 const express = require("express");
 const multer = require("multer");
-const rateLimit = require("express-rate-limit");
+const { rateLimit } = require("express-rate-limit");
 const { Op } = require("sequelize");
 const Media = require("../models/Media");
 const requireAuth = require("../middleware/requireAuth");
@@ -14,16 +14,11 @@ const { ensureRoom, addUsage, removeUsage, currentUsage, CAP_BYTES } = require("
 const asyncRoute = require("../middleware/asyncRoute");
 
 const router = express.Router();
-// Só a miniatura passa pelo multer (imagem pequena, em memória). O vídeo/arquivo
-// em si vai em streaming pro bucket (ver PUT /upload/:name), sem bufferizar.
+// Só a miniatura passa pelo multer; o arquivo vai em stream para o bucket.
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024 } });
 
-// GETs (raw/:name, raw/:name/poster, meta/:name) são públicos de propósito — o
-// site inteiro depende deles pra mostrar imagem/vídeo. Sem auth, então sem esse
-// limite qualquer script podia martelar o servidor.
-// skip: pedido sem X-Forwarded-For não veio pelo túnel da Cloudflare (que sempre
-// põe esse header) — é o Next chamando pela rede interna (API_INTERNAL_URL).
-// Sem isso, toda imagem do site, proxiada pelo Next, contava no limite de UM IP.
+// Leituras são públicas, então têm limite de taxa. Sem X-Forwarded-For é o Next pela rede
+// interna, que serve todos os visitantes e não conta.
 const publicReadLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 600,
@@ -39,8 +34,7 @@ function kindOf(mimetype) {
   return "other";
 }
 
-// O nome guardado no banco é "slug.ext" (a chave real no bucket). O link
-// compartilhado, porém, não mostra a extensão — só o slug.
+// No banco e no bucket o nome é "slug.ext"; o link público só mostra o slug.
 function stripExt(name) {
   const dot = name.lastIndexOf(".");
   return dot > 0 ? name.slice(0, dot) : name;
@@ -48,8 +42,7 @@ function stripExt(name) {
 
 const posterKey = (name) => `${name}.poster.jpg`;
 
-// O link do bucket nunca sai daqui. O front recebe dois caminhos no domínio do site:
-// a página (/midia/<slug>) e o arquivo cru (/midia/<slug>/arquivo, reescrito pro Next).
+// O link do bucket nunca sai daqui: só a página (/midia/<slug>) e o arquivo (/midia/<slug>/arquivo).
 const pagePath = (name) => `/midia/${encodeURIComponent(stripExt(name))}`;
 const rawPath = (name) => `${pagePath(name)}/arquivo`;
 
@@ -68,8 +61,7 @@ function slugify(name) {
   return ext ? `${slug}.${ext}` : slug;
 }
 
-// URLs públicas só carregam o slug (sem extensão); o nome real ("slug.ext",
-// a chave no bucket) mora só no banco. Resolve um a partir do outro aqui.
+// Resolve o nome completo a partir do slug.
 function findBySlug(slug) {
   return Media.findOne({ where: { [Op.or]: [{ name: slug }, { name: { [Op.like]: `${slug}.%` } }] } });
 }
@@ -84,11 +76,7 @@ const present = (m) => {
     mimetype: m.mimetype,
     size: m.size,
     createdAt: m.createdAt,
-    // ?v= é o que muda a URL — cache de CDN é sempre por URL exata. Sem isso,
-    // um vídeo enviado antes do fix de Cache-Control em Range (raw/:name)
-    // ficava com uma resposta errada presa no CDN pra sempre (immutable,
-    // 1 ano): a query nova troca a chave de cache e destrava sem precisar
-    // invalidar nada manualmente.
+    // ?v= troca a chave de cache do CDN quando o arquivo ou a miniatura muda.
     url: `${rawPath(m.name)}?v=${v}`,
     pageUrl: pagePath(m.name),
     posterUrl: m.kind === "video" ? `${rawPath(m.name)}/poster?v=${v}` : undefined,
@@ -100,8 +88,7 @@ router.get("/", requireAuth, asyncRoute(async (req, res) => {
   res.json(files.map(present));
 }));
 
-// Uso atual do bucket vs o teto que o app se impõe — pro admin ver de longe antes de
-// chegar perto do limite, não só descobrir quando um upload já foi recusado.
+// Uso atual do bucket e o teto.
 router.get("/usage", requireAuth, asyncRoute(async (req, res) => {
   res.json({ bytesUsed: await currentUsage(), capBytes: CAP_BYTES });
 }));
@@ -113,16 +100,10 @@ router.get("/meta/:name", publicReadLimit, asyncRoute(async (req, res) => {
   res.json(present(media));
 }));
 
-// SVG e HTML rodam script quando abertos direto no navegador — "Arquivos" aceita
-// qualquer tipo de propósito (kind "outros"), então em vez de bloquear o upload,
-// esses tipos saem forçados a baixar em vez de renderizar no domínio do site.
+// SVG e HTML rodam script no navegador: saem como download.
 const executableInBrowser = /^(text\/html|application\/xhtml\+xml|image\/svg\+xml|(text|application)\/javascript)/i;
 
-// Público de propósito: é o que as <img>/<video> do site usam. Sem auth porque
-// header não vai em src="", e o conteúdo é material público do portfólio.
-// Repassa o Range do navegador pro bucket e dá pipe direto na resposta (sem
-// bufferizar) — essencial pra <video>: sem isso, tocar, arrastar a barra ou
-// escolher frame baixava o arquivo inteiro do zero a cada vez.
+// Público: usado por <img> e <video>. Repassa o Range, sem o qual o vídeo baixa inteiro a cada salto.
 router.get("/raw/:name", publicReadLimit, asyncRoute(async (req, res) => {
   const media = await findBySlug(req.params.name);
   if (!media) return res.status(404).json({ error: "Arquivo não encontrado" });
@@ -131,32 +112,25 @@ router.get("/raw/:name", publicReadLimit, asyncRoute(async (req, res) => {
   const obj = await streamObject(media.name, range);
   if (!obj) return res.status(404).json({ error: "Arquivo não encontrado" });
 
-  // mimetype do banco primeiro: o bucket deduz o tipo só pela extensão.
+  // O bucket deduz o tipo pela extensão; o do banco é mais confiável.
   const type = media.mimetype || obj.contentType || "application/octet-stream";
   res.set("Content-Type", type);
   res.set("X-Content-Type-Options", "nosniff");
   res.set("Accept-Ranges", "bytes");
   if (obj.contentLength != null) res.set("Content-Length", obj.contentLength);
   if (executableInBrowser.test(type)) res.set("Content-Disposition", "attachment");
-  // Com Range, NUNCA deixa um CDN (na frente de /midia/.../arquivo)
-  // guardar a resposta: ele cacheia por URL, sem levar o Range em conta, então um
-  // pedido pelo início do vídeo podia receber de volta bytes cacheados de um
-  // pedido anterior por outro trecho — o vídeo simplesmente não tocava. Sem
-  // Range (arquivo inteiro, raro num <video>) não tem ambiguidade nenhuma, cache
-  // longo é seguro.
+  // Com Range, sem cache: o CDN guarda por URL e devolveria um trecho no lugar de outro.
   res.set("Cache-Control", range ? "private, no-store" : "public, max-age=31536000, immutable");
   if (range && obj.contentRange) {
     res.status(206);
     res.set("Content-Range", obj.contentRange);
   }
-  // Cliente cancelou (seek novo, fechou a aba)? Corta o download do bucket junto —
-  // é exatamente esse corte que faltava com o buffer inteiro em memória.
+  // Cliente cancelou: corta também a leitura no bucket.
   req.on("close", () => obj.stream.destroy());
   obj.stream.pipe(res);
 }));
 
-// Frame extraído do vídeo no upload (ver lib/poster). Usado como og:image do
-// link compartilhado e como poster do <video> enquanto ele carrega.
+// Miniatura do vídeo: og:image do link e poster do <video>.
 router.get("/raw/:name/poster", publicReadLimit, asyncRoute(async (req, res) => {
   const media = await findBySlug(req.params.name);
   if (!media || media.kind !== "video") return res.status(404).json({ error: "Sem miniatura" });
@@ -170,8 +144,7 @@ router.get("/raw/:name/poster", publicReadLimit, asyncRoute(async (req, res) => 
   obj.stream.pipe(res);
 }));
 
-// 1) Reserva o nome e confere o teto. Devolve o caminho do PUT (2) — ainda não
-// cria o registro em Media.
+// 1) Reserva o nome e confere o teto. Devolve o caminho do PUT; ainda não cria o registro.
 router.post("/presign", requireAuth, asyncRoute(async (req, res) => {
   const { filename, mimetype, size, name: customName } = req.body;
   if (!filename || !mimetype || !size) {
@@ -193,15 +166,10 @@ router.post("/presign", requireAuth, asyncRoute(async (req, res) => {
   res.json({ name, uploadUrl: `/api/files/upload/${encodeURIComponent(name)}` });
 }));
 
-// 2) Os bytes. O túnel da Cloudflare (plano free) recusa corpo acima de 100MB,
-// então arquivo grande chega em pedaços (o front manda de 50MB), cada um com
-// "Content-Range: bytes início-fim/total". Os pedaços vão se juntando num
-// arquivo temporário; no último, o arquivo inteiro segue em streaming pro bucket.
-// Arquivo que cabe num pedaço só vai direto pro bucket, sem tocar o disco.
-//
-// Retomável: reenviar um pedaço (resposta perdida, conexão caiu no meio) corta o
-// temporário de volta pro início dele e grava de novo. Se o servidor tem MENOS
-// do que o pedaço supõe, responde 409 com { received } e o front continua dali.
+// 2) Os bytes, em pedaços com "Content-Range: bytes início-fim/total" (a Cloudflare recusa corpo
+// acima de 100MB). Juntam-se num temporário e, no último, seguem em stream para o bucket.
+// Arquivo de um pedaço só vai direto. Reenviar um pedaço regrava do início dele; se o servidor
+// tem menos do que o pedaço supõe, responde 409 { received } e o painel continua dali.
 const PARTS = path.join(os.tmpdir(), "uploads");
 fs.mkdirSync(PARTS, { recursive: true });
 
@@ -215,7 +183,7 @@ function parseContentRange(header) {
 
 const sizeOf = (file) => fs.promises.stat(file).then((st) => st.size, () => 0);
 
-// Envio abandonado no meio deixa o temporário pra trás: limpa os de mais de 1 dia.
+// Limpa temporários de envios abandonados há mais de 1 dia.
 async function sweepStaleParts() {
   for (const f of await fs.promises.readdir(PARTS)) {
     const st = await fs.promises.stat(path.join(PARTS, f)).catch(() => null);
@@ -256,9 +224,8 @@ router.put("/upload/:name", requireAuth, asyncRoute(async (req, res) => {
   if (r.start === 0) sweepStaleParts().catch(() => {});
   const have = r.start === 0 ? 0 : await sizeOf(part);
   if (have < r.start) {
-    // Reenvio do último pedaço depois que o arquivo já tinha ido pro bucket
-    // (só a resposta se perdeu): já está feito.
-    // ponytail: confere só o tamanho; um objeto antigo com mesmo nome E tamanho passaria.
+    // Reenvio do último pedaço com o arquivo já no bucket: está feito.
+    // ponytail: confere só o tamanho; um objeto antigo com mesmo nome e tamanho passaria.
     if (have === 0 && (await headObject(name))?.contentLength === r.total) return res.status(204).end();
     return res.status(409).json({ received: have });
   }
@@ -273,18 +240,14 @@ router.put("/upload/:name", requireAuth, asyncRoute(async (req, res) => {
 
   if (r.end + 1 < r.total) return res.status(202).json({ received: r.end + 1 });
 
-  // Último pedaço: o arquivo inteiro vai pro bucket. O temporário dobra o espaço
-  // em disco só durante esse passo.
+  // Último pedaço: o arquivo inteiro vai para o bucket.
   await uploadObject(name, fs.createReadStream(part), type, r.total);
   await fs.promises.unlink(part);
   res.status(204).end();
 }));
 
-// 3) O navegador chama isso depois que o último PUT (2) terminou: confirma
-// que o objeto existe de fato (nunca confia só no que o cliente diz) e cria o
-// registro. A extração do poster de vídeo roda depois, em segundo plano (ver
-// generatePosterInBackground) — não segura a resposta do upload esperando o
-// ffmpeg, e uma falha nele não desfaz um upload que já deu certo.
+// 3) Confirma que o objeto existe e cria o registro. A miniatura sai em segundo plano:
+// falha nela não desfaz o envio.
 router.post("/complete", requireAuth, asyncRoute(async (req, res) => {
   const { name, title, description } = req.body;
   if (!name) return res.status(400).json({ error: "name é obrigatório" });
@@ -314,26 +277,19 @@ router.post("/complete", requireAuth, asyncRoute(async (req, res) => {
   if (kind === "video") generatePosterInBackground(name);
 }));
 
-// Melhor-esforço, disparado depois de já ter respondido: se a extração do
-// frame falhar (codec exótico, vídeo enorme, etc.), o upload já foi
-// concluído do ponto de vista do usuário e não deve quebrar por isso.
 async function generatePosterInBackground(name) {
   try {
     const poster = await extractPoster(name);
     await uploadObject(posterKey(name), poster, "image/jpeg");
     await addUsage(poster.length);
-    // updatedAt muda a versão da URL (?v=) — sem isso o front não sabe que uma
-    // miniatura nova apareceu depois da resposta inicial (que foi sem ela).
+    // updatedAt muda o ?v= da URL: sem isto a miniatura nova não aparece.
     await Media.update({ updatedAt: new Date() }, { where: { name } });
   } catch (err) {
     console.error(`Falha ao gerar poster para "${name}":`, err.message);
   }
 }
 
-// Miniatura escolhida à mão: ou uma imagem enviada direto, ou um instante do
-// próprio vídeo já armazenado (o admin manda o frame recortado no browser via
-// canvas — ver FilesAdmin — então aqui é sempre "file", nunca atSeconds; o
-// atSeconds fica como caminho alternativo caso o recorte no browser falhe).
+// Miniatura escolhida no painel: uma imagem ou, em `atSeconds`, um instante do vídeo.
 router.post("/:name/poster", requireAuth, upload.single("file"), asyncRoute(async (req, res) => {
   const media = await Media.findOne({ where: { name: req.params.name } });
   if (!media) return res.status(404).json({ error: "Arquivo não encontrado" });
@@ -350,16 +306,14 @@ router.post("/:name/poster", requireAuth, upload.single("file"), asyncRoute(asyn
     }
 
     await ensureRoom(poster.length);
-    // Antes de gravar por cima, desconta o que a miniatura anterior ocupava —
-    // senão cada troca de miniatura só soma, nunca substitui, no contador.
+    // Desconta a miniatura anterior do contador de uso.
     const previous = await headObject(posterKey(media.name));
     if (previous) await removeUsage(previous.contentLength || 0);
 
     await uploadObject(posterKey(media.name), poster, "image/jpeg");
     await addUsage(poster.length);
 
-    // Carimba updatedAt à força: é o que muda a versão da URL (?v=) — um update
-    // sem mudança de verdade o Sequelize pode simplesmente pular.
+    // Força updatedAt: sem mudança real o Sequelize pula o update e o ?v= não muda.
     await media.update({ updatedAt: new Date() });
     res.json(present(media));
   } catch (err) {
@@ -367,7 +321,7 @@ router.post("/:name/poster", requireAuth, upload.single("file"), asyncRoute(asyn
   }
 }));
 
-// Edita só título/descrição — trocar o arquivo é excluir e subir de novo.
+// Edita título e descrição. Trocar o arquivo é excluir e subir de novo.
 router.put("/:name", requireAuth, asyncRoute(async (req, res) => {
   const media = await Media.findOne({ where: { name: req.params.name } });
   if (!media) return res.status(404).json({ error: "Arquivo não encontrado" });

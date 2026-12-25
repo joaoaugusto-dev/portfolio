@@ -1,8 +1,7 @@
 const { DataTypes } = require("sequelize");
 const sequelize = require("../db");
 
-// `name`/`cat` só fazem sentido pra type "tech" (soft skill não tem nome
-// próprio nem categoria hoje) — ficam nullable em vez de virar dois modelos.
+// `name` e `cat` só valem para type "tech".
 const Skill = sequelize.define("Skill", {
   type: { type: DataTypes.STRING, allowNull: false, defaultValue: "tech" },
   name: { type: DataTypes.STRING },

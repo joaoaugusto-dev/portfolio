@@ -1,7 +1,5 @@
-// A descrição do projeto é um HTML livre do painel, mas o João escreve em blocos:
-// "🔧 <strong>Objetivo:</strong> texto<br><br>📋 <strong>Descrição:</strong> ...".
-// Aqui ela vira [{ icon, label, html }]. Se UM trecho fugir do padrão, devolve null
-// e a tela mostra o HTML inteiro como veio: texto do painel nunca some.
+// A descrição vem do painel em blocos: "🔧 <strong>Objetivo:</strong> texto<br><br>...".
+// Vira [{ icon, label, html }]; se algum trecho fugir do padrão, null, e a tela mostra o HTML inteiro.
 const SPLIT = /(?:\s*<br\s*\/?>\s*){2,}|<\/(?:p|div)>\s*<(?:p|div)>/i;
 const BLOCK = /^\s*(?:<(?:p|div)>)?\s*([^<\w]{0,12}?)\s*<(strong|b)>\s*([^<]{2,40}?)\s*:?\s*<\/\2>\s*:?\s*([\s\S]*?)(?:<\/(?:p|div)>)?\s*$/i;
 

@@ -11,6 +11,11 @@ LinkedIn: https://www.linkedin.com/in/jo%C3%A3o-augusto-de-freitas/
 
 Flutter, Dart, Node.js, NestJS, JavaScript, TypeScript, HTML5, CSS3, ESP32, IoT, MySQL, Firebase, Supabase. Também: trabalho em equipe, gestão de projetos, tecnologias emergentes, análise de dados, trabalho multidisciplinar, inovação e resolução de problemas.
 
+## Experiência
+
+- Soufer: desenvolvedor e líder de equipe no SOUFER Tools, sistema web de controle de empréstimo de ferramentas (atividade de extensão, desde agosto de 2026).
+- SaúdeBR: desenvolvedor de aplicativos (desde maio de 2026).
+
 ## Projetos
 
 - Sidera Predict: app Flutter para inspeção dimensional assistida de peças metálicas no chão de fábrica, com visão computacional, rastreabilidade e relatórios automatizados. Parceria com a empresa Soufer.

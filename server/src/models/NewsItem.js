@@ -1,8 +1,7 @@
 const { DataTypes } = require("sequelize");
 const sequelize = require("../db");
 
-// Notícia/matéria que saiu na imprensa. A home ordena por data (mais recente
-// primeiro), então não tem campo `order` nem rota de reorder.
+// Matéria na imprensa. Ordenada por data, sem coluna de ordem.
 const NewsItem = sequelize.define("NewsItem", {
   titlePt: { type: DataTypes.STRING, allowNull: false },
   titleEn: { type: DataTypes.STRING },

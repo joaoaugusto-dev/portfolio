@@ -166,7 +166,7 @@ export default function Abduction({ onClose, link, title }) {
       if (hud.current) hud.current.textContent = `${score}   ${Math.ceil(left / 1000)}s`;
       if (left <= 0 && !over) {
         over = true;
-        ctx.clearRect(0, 0, w, h); // palco limpo pro placar
+        ctx.clearRect(0, 0, w, h);
         const record = Math.max(best(), score);
         try { localStorage.setItem("capivaras", record); } catch { }
         setEnd({ score, record });

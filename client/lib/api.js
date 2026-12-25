@@ -1,47 +1,26 @@
 import { parseContributions } from "@/lib/contributions";
-// O host vem do ambiente. NEXT_PUBLIC_* é trocado por string literal no
-// BUILD — não custa nada em runtime, é igual a uma constante — mas por isso mesmo
-// mudar o valor só vale depois de um novo build (deploy).
-//
-// NEXT_PUBLIC_API_URL     principal. Em dev: http://localhost:4000
-// API_INTERNAL_URL        só no servidor (não é NEXT_PUBLIC, lida em runtime)
-//
-// Em produção a API é o servidor caseiro. HTTPS, nunca HTTP: o painel do admin
-// chama a API do navegador, e página https buscando http é mixed content — o
-// browser bloqueia e o admin para de salvar.
-//
-// API_INTERNAL_URL: o Next roda no mesmo servidor que a API, então do lado do
-// servidor ele fala com ela direto pela rede interna, sem dar a volta pela
-// Cloudflare. E é isso que deixa a API distinguir o Next (sem X-Forwarded-For)
-// de um visitante no limite de taxa das imagens — ver routes/files.js.
+// NEXT_PUBLIC_API_URL  entra no bundle no build: trocar exige novo deploy. Sempre HTTPS
+//                      em produção, senão o navegador bloqueia o painel (mixed content).
+// API_INTERNAL_URL     só no servidor, em runtime: rede interna, sem passar pela Cloudflare.
+//                      Sem X-Forwarded-For, a API não conta o Next no limite de taxa.
 const RAW_PRIMARY =
   (typeof window === "undefined" && process.env.API_INTERNAL_URL) || process.env.NEXT_PUBLIC_API_URL;
 
-// Explode no build, não em produção. Sem isso, variável faltando produzia
-// `undefined/api/projects`: a home renderizava vazia, ia pro cache assim, e nada
-// no log dizia o porquê. Falhar aqui transforma um site quebrado em silêncio num
-// deploy que não passa, com o motivo escrito.
+// Falha no build em vez de publicar um site que chama "undefined/api/...".
 if (!RAW_PRIMARY) {
   throw new Error(
     "NEXT_PUBLIC_API_URL não definida. Defina a URL da API (dev: http://localhost:4000).",
   );
 }
 
-// Barra no fim removida: com ela toda chamada virava `https://host//api/projects`,
-// e servidor com barra dupla pode responder 404. É erro que só aparece depois de
-// deployado, porque quem digita a variável não vê a concatenação.
+// Barra no fim viraria "https://host//api/projects".
 const trim = (u) => u.replace(/\/+$/, "");
 
 const API_URL = trim(RAW_PRIMARY);
 
-// Repassa um GET binário (imagem/vídeo/pdf) em streaming, sem dar parse. Usado pelas rotas de proxy de capas/mídia, que deixam os links no domínio
-// do site. `range` repassa o Range do navegador — sem isso todo seek de vídeo
-// voltava como GET completo (200, do zero) e o <video> reiniciava do início.
-//
-// Os cabeçalhos passam por lista fechada. Inclui os de segurança: a API força
-// download (content-disposition) e nosniff em SVG/HTML enviados, pra não rodarem
-// script no domínio do site — descartar esses dois aqui anulava a proteção.
-// Sem cache-control inventado: um 404 não pode ficar preso em cache.
+// Repassa um GET binário (capas e mídia) em streaming, mantendo os links no domínio do site.
+// Cabeçalhos por lista fechada: content-disposition e nosniff impedem que SVG/HTML enviados
+// rodem script aqui, e sem `range` o <video> recomeça a cada salto.
 const PASS = ["content-type", "content-length", "content-range", "accept-ranges", "cache-control", "content-disposition", "x-content-type-options"];
 
 export async function proxyBinary(path, range) {
@@ -51,38 +30,25 @@ export async function proxyBinary(path, range) {
   return new Response(res.body, { status: res.status, headers });
 }
 
-// Sem timeout de propósito: pela rede interna a API responde ou recusa na hora;
-// pela Cloudflare, origem fora do ar vira 5xx rápido (522/523).
+// Sem timeout: a rede interna responde ou recusa na hora, e a Cloudflare devolve 5xx rápido.
 async function getJSON(path, opts) {
   const res = await fetch(`${API_URL}${path}`, opts);
   if (!res.ok) throw new Error(`${path} respondeu ${res.status}`);
   return res.json();
 }
 
-// `no-store` aqui não deixava só o Data Cache de fora: ele marca a rota inteira
-// como dinâmica. O `revalidate = 60` da home virava enfeite (`next build`
-// mostrava `ƒ /`, não ISR) e TODA visita renderizava na hora, esperando a API
-// (na época num plano free que dormia depois de 15min e levava segundos pra acordar).
-// Era o TTFB de 4,4s no mobile.
-//
-// `tags: ["home"]` é o que faz o botão salvar do admin funcionar de verdade.
-// `revalidatePath("/")` limpa o Full Route Cache, mas a invalidação do Data Cache
-// (o que guarda ESTES fetch) por caminho é a parte que não dá pra contar — era
-// por isso que salvar no painel parecia não mudar nada: a rota re-renderizava e
-// tornava a montar a página com os MESMOS dados velhos daqui. Com uma tag
-// explícita, o `updateTag("home")` de lib/actions.js derruba as duas camadas
-// juntas, sempre.
+// `no-store` tornaria a home dinâmica e desligaria o ISR. A tag "home" é o que
+// lib/actions.js usa para expirar estes fetch quando o painel salva.
 const CACHED = { next: { revalidate: 60, tags: ["home"] } };
 
-// O admin lê pra editar: precisa do banco agora, não de até 60s atrás.
+// O painel edita o que lê: sempre direto do banco.
 export const FRESH = { cache: "no-store" };
 
 export async function getMedia(name) {
   return getJSON(`/api/files/meta/${encodeURIComponent(name)}`, { cache: "no-store" });
 }
 
-// Uma chamada em vez de oito (ver server/src/routes/home.js). As rotas
-// individuais continuam existindo porque o admin usa cada uma.
+// Todas as listas da home numa requisição (server/src/routes/home.js).
 export async function getHome(opts = CACHED) {
   return getJSON("/api/home", opts);
 }
@@ -170,8 +136,7 @@ async function authedFetch(path, token, options = {}) {
 
   const res = await fetch(`${API_URL}${path}`, init);
 
-  // Token vencido ou inválido (ex.: JWT_SECRET trocado): volta pro login em vez
-  // de deixar o painel aberto dando erro em todo salvar.
+  // Token vencido ou inválido: volta para o login.
   if (res.status === 401) {
     localStorage.removeItem(TOKEN_KEY);
     location.reload();
@@ -188,9 +153,8 @@ async function authedFetch(path, token, options = {}) {
 // 50MB: metade do teto da Cloudflare por requisição, com folga.
 const UPLOAD_CHUNK = 50 * 1024 * 1024;
 
-// Um pedaço do arquivo num PUT. XHR em vez de fetch porque é o único jeito de
-// ler progresso real de bytes enviados. Nunca rejeita: devolve { status, body }
-// (status 0 = falha de rede) e quem chama decide se reenvia.
+// Um pedaço do arquivo num PUT. XHR porque fetch não informa o progresso do envio.
+// Nunca rejeita: devolve { status, body }, com status 0 para falha de rede.
 function putChunk(url, token, type, file, start, end, onProgress) {
   return new Promise((resolve) => {
     const xhr = new XMLHttpRequest();
@@ -212,6 +176,8 @@ function putChunk(url, token, type, file, start, end, onProgress) {
 }
 
 export const api = {
+  translate: (token, text) =>
+    authedFetch("/api/translate", token, { method: "POST", body: JSON.stringify({ text }) }).then((r) => r.text),
   createProject: (token, data) =>
     authedFetch("/api/projects", token, { method: "POST", body: JSON.stringify(data) }),
   updateProject: (token, id, data) =>
@@ -292,17 +258,14 @@ export const api = {
   },
   listFiles: (token) => authedFetch("/api/files", token),
   getStorageUsage: (token) => authedFetch("/api/files/usage", token),
-  // O arquivo vai em PUTs pra API (ver putChunk), que junta e manda pro bucket
-  // em streaming — nunca fica inteiro na memória do servidor.
   uploadFile: async (token, file, { name, title, description } = {}, onProgress) => {
     const presign = await authedFetch("/api/files/presign", token, {
       method: "POST",
       body: JSON.stringify({ filename: file.name, mimetype: file.type || "application/octet-stream", size: file.size, name }),
     });
 
-    // Em pedaços: o túnel da Cloudflare recusa corpo acima de 100MB por
-    // requisição. Pedaço que falha por rede/5xx é reenviado (até 3 vezes); se o
-    // servidor responde 409 { received }, o envio continua de onde ele parou.
+    // Em pedaços porque a Cloudflare recusa corpo acima de 100MB. Falha de rede ou 5xx
+    // reenvia até 3 vezes; 409 { received } continua de onde o servidor parou.
     const url = `${API_URL}${presign.uploadUrl}`;
     const type = file.type || "application/octet-stream";
     let offset = 0;
@@ -334,9 +297,7 @@ export const api = {
     }),
   deleteFile: (token, name) =>
     authedFetch(`/api/files/${encodeURIComponent(name)}`, token, { method: "DELETE" }),
-  // `image`: Blob/File pra usar como miniatura direto. `atSeconds`: pede pro
-  // servidor recortar o frame nesse instante do vídeo já enviado (alternativa
-  // caso o recorte no browser, via canvas, não seja possível).
+  // `image`: Blob ou File da miniatura. `atSeconds`: o servidor recorta o frame.
   setPoster: (token, name, { image, atSeconds } = {}) => {
     const form = new FormData();
     if (image) form.append("file", image, "poster.jpg");

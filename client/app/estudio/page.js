@@ -31,7 +31,7 @@ export default function AdminLogin() {
     } catch (err) {
       setSubmitting(false);
       setError(err.message);
-      // Controls em vez de key: um key novo remontaria o form e limparia os campos.
+      // Controls em vez de key: trocar a key remontaria o form e limparia os campos.
       shake.start({ x: [0, -9, 8, -5, 0], transition: { duration: 0.4 } });
       return;
     }
@@ -49,7 +49,7 @@ export default function AdminLogin() {
         transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
         className="w-full max-w-sm"
       >
-        {/* Chacoalha quando a senha não bate — o erro se anuncia sozinho. */}
+        {/* Chacoalha quando a senha não bate. */}
         <motion.div animate={shake}>
           <Spot className="border border-white/10 bg-surface/70 p-8">
             <div className="mb-7 text-center">

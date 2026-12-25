@@ -1,5 +1,4 @@
-// "YYYY-MM-DD" vira data LOCAL. `new Date("2026-12-15")` é meia-noite em UTC, ou
-// seja, dia 14 no Brasil: era assim que os projetos apareciam com um dia a menos.
+// "YYYY-MM-DD" como data local. `new Date("2026-12-15")` é meia-noite UTC: dia 14 no Brasil.
 export function parseDay(value) {
   const [y, m, d] = String(value || "").slice(0, 10).split("-").map(Number);
   return y && m && d ? new Date(y, m - 1, d) : null;

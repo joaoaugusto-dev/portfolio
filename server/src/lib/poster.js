@@ -4,13 +4,8 @@ const ffmpegPath = require("ffmpeg-static");
 const sharp = require("sharp");
 const { objectUrl, httpHeaders } = require("./storage");
 
-// Extrai um frame do vídeo direto do bucket, por HTTP: o ffmpeg pede por Range só
-// o índice e o trecho do instante pedido — o vídeo nunca passa inteiro pela
-// memória do processo (antes era baixado todo e mandado por pipe). Devolve um
-// JPEG já redimensionado pelo sharp.
-//
-// O ffmpeg-static é binário estático e dá SIGSEGV ao resolver um nome
-// (host.containers.internal, no container): o Node resolve e passa o IP.
+// Extrai um frame como JPEG. O ffmpeg lê do bucket por Range, sem baixar o vídeo inteiro.
+// O ffmpeg-static quebra (SIGSEGV) ao resolver nomes: o Node resolve e passa o IP.
 async function grabFrame(key, atSeconds) {
   const url = new URL(objectUrl(key));
   url.hostname = (await dns.promises.lookup(url.hostname, { family: 4 })).address;
@@ -26,7 +21,7 @@ async function grabFrame(key, atSeconds) {
     ]);
     const chunks = [];
     ff.stdout.on("data", (c) => chunks.push(c));
-    ff.stderr.resume(); // log do ffmpeg descartado; sem ler, o pipe enche e trava
+    ff.stderr.resume(); // sem ler, o pipe enche e trava
     ff.on("error", reject);
     ff.on("close", (code, signal) => {
       const out = Buffer.concat(chunks);
@@ -45,8 +40,7 @@ async function extractFrameAt(key, atSeconds) {
 }
 
 async function extractPoster(key) {
-  // 1s evita o primeiro frame (às vezes um flash preto); clipes bem curtos
-  // caem pro frame inicial.
+  // 1s evita o primeiro frame, às vezes preto; clipe curto usa o frame inicial.
   const frame = await grabFrame(key, 1).catch(() => grabFrame(key, 0));
   return compressPoster(frame);
 }

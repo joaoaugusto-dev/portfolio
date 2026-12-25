@@ -1,5 +1,4 @@
-// Recorte de ícones Font Awesome Solid (a mesma família já carregada em layout.js) que fazem
-// sentido pra marcos de jornada/carreira. `keywords` mistura PT/EN pra pesquisa funcionar nos dois.
+// Ícones para a jornada. `keywords` mistura PT e EN para a busca.
 const ICONS = [
   ["graduation-cap", "formatura graduação educação school graduation education"],
   ["user-graduate", "estudante formando student graduate"],

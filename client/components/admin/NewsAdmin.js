@@ -1,16 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
 import { getNews, api, FRESH } from "@/lib/api";
-import { revalidateHome } from "@/lib/actions";
 import { Spot, Toast, useToast } from "@/components/Fx";
 import CoverUpload from "@/components/admin/CoverUpload";
+import TranslateButton from "@/components/admin/TranslateButton";
+import { field, publish } from "@/components/admin/ui";
 
 const empty = { titlePt: "", titleEn: "", outlet: "", url: "", image: "", date: "" };
-
-const field =
-  "w-full rounded-xl border border-white/10 bg-background px-3 py-2 outline-none transition-all duration-300 focus:border-accent focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--accent-2)_13%,transparent)]";
-
-const STALE = "Salvo, mas não consegui atualizar a home — atualize a página do admin e tente de novo.";
 
 export default function NewsAdmin({ token }) {
   const [items, setItems] = useState([]);
@@ -41,7 +37,7 @@ export default function NewsAdmin({ token }) {
   function startEdit(n) {
     setEditingId(n.id);
     setForm({ ...empty, ...Object.fromEntries(Object.entries(n).map(([k, v]) => [k, v ?? ""])) });
-    if (innerWidth < 1024) scrollTo({ top: 0, behavior: "smooth" }); // no desktop o form é sticky
+    if (innerWidth < 1024) scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function resetForm() {
@@ -61,7 +57,7 @@ export default function NewsAdmin({ token }) {
       notify(editingId ? "Notícia atualizada" : "Notícia adicionada");
       resetForm();
       refresh();
-      revalidateHome().catch(() => notify(STALE, "error"));
+      publish(notify);
     } catch (err) {
       setError(err.message);
       notify(err.message, "error");
@@ -75,7 +71,7 @@ export default function NewsAdmin({ token }) {
     try {
       await api.deleteNews(token, id);
       notify("Notícia excluída");
-      revalidateHome().catch(() => notify(STALE, "error"));
+      publish(notify);
     } catch (err) {
       setError(err.message);
       notify(err.message, "error");
@@ -100,7 +96,7 @@ export default function NewsAdmin({ token }) {
           <input required value={form.titlePt} onChange={(e) => setForm({ ...form, titlePt: e.target.value })} className={field} />
         </div>
         <div>
-          <label className="mb-1 block text-sm text-muted">Título (EN) — opcional, cai no PT</label>
+          <label className="mb-1 block text-sm text-muted">Título (EN) — opcional, cai no PT<TranslateButton token={token} from={form.titlePt} onResult={(t) => setForm((f) => ({ ...f, titleEn: t }))} /></label>
           <input value={form.titleEn} onChange={(e) => setForm({ ...form, titleEn: e.target.value })} className={field} />
         </div>
 

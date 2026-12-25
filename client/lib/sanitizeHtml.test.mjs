@@ -1,4 +1,4 @@
-// node lib/sanitizeHtml.test.mjs — confere as duas cópias (site e API).
+// node lib/sanitizeHtml.test.mjs: confere as duas cópias (site e API).
 import assert from "node:assert";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";

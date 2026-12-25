@@ -13,8 +13,7 @@ import dynamic from "next/dynamic";
 // O minijogo só é baixado por quem encontra a capivara.
 const Abduction = dynamic(() => import("./Abduction"), { ssr: false });
 
-// 130 graus de horizonte em 1300 unidades. A altura é exagerada 4x: a Serra vista
-// da cidade tem uns 3 graus, que na tela dariam um risco.
+// 130 graus de horizonte em 1300 unidades. Altura exagerada 4x: a Serra real tem uns 3 graus.
 const W = 1300;
 const H = 200;
 const yAt = (v, base) => base - (v / 100) * 40;

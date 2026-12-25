@@ -124,11 +124,7 @@ export default function Hero({ texts, projects = [], press, socialLinks = [] }) 
         />
       </div>
 
-      {/* O <Letters> quebra o nome em um <span> por caractere — no HTML não sobra
-          NENHUM espaço, então o Google lia "JoãoAugustodeFreitas" e o h1 (o sinal
-          on-page mais forte pra busca por nome) não continha o nome. O nome real vai
-          num sr-only, e as letras decorativas ficam aria-hidden pra leitor de tela
-          não ler duas vezes. */}
+      {/* <Letters> gera um <span> por letra: o nome legível vai no sr-only, para busca e leitor de tela. */}
       <h1 className="hero-name">
         <span className="sr-only">
           {nameLine1} {nameLine2} — {tagline[lang]}
@@ -151,7 +147,7 @@ export default function Hero({ texts, projects = [], press, socialLinks = [] }) 
         </span>
       </p>
 
-      {/* A conquista leva pra matéria. Deixar o texto vazio no painel esconde a linha. */}
+      {/* Texto vazio no painel esconde a linha. */}
       {highlight[lang] && (
         <p className="mt-2 text-base font-medium text-foreground md:mt-3 md:text-xl">
           <i className="fa-solid fa-trophy mr-2.5 text-[0.85em] text-horizon" aria-hidden />
@@ -176,7 +172,6 @@ export default function Hero({ texts, projects = [], press, socialLinks = [] }) 
 
       <SocialLinks items={socialLinks} className="mt-3 justify-center md:mt-4 [&>a]:h-11 [&>a]:w-11" />
 
-      {/* Trabalho de verdade antes de qualquer rolagem: quem abre vê o que foi feito. */}
       {projects.length > 0 && (
         <ul className="hero-work cards mt-4 w-full [--gx:0.75rem] [--gy:0.9rem] [--n:2] md:mt-[clamp(1rem,3svh,2.25rem)] md:[--gx:1.5rem] md:[--n:4]">
           {projects.map((p) => (

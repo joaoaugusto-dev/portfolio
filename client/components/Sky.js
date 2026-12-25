@@ -6,9 +6,8 @@ import { useLang } from "./I18n";
 import { siderealDeg, altAz, camera } from "@/lib/sky/astro";
 import { sky } from "@/lib/sky/store";
 
-// O fundo do site é o céu de verdade sobre São João da Boa Vista, olhando pro
-// leste, na hora em que a página abriu. Fixo: não se move com a rolagem.
-// Uma camada só, em canvas 2D, que para de desenhar quando nada muda.
+// O fundo é o céu real sobre São João da Boa Vista, olhando para leste.
+// Um canvas 2D fixo, que para de desenhar quando nada muda.
 
 const HOUR = 3600e3;
 const TINT = (bv) => (bv < 2 ? "214,204,255" : bv < 8 ? "243,240,249" : bv < 14 ? "240,200,214" : "244,186,150");
@@ -212,8 +211,7 @@ export default function Sky() {
     const settle = () => { if (project && !introT0) { place(sky.now()); paintStill(); kick(); } };
 
     function resize() {
-      // A barra de URL do celular entra e sai o tempo todo disparando `resize`.
-      // Sem esse filtro, o campo inteiro era recriado a cada rolagem.
+      // A barra de URL do celular dispara `resize` a cada rolagem: ignora mudança só de altura.
       if (w === innerWidth && Math.abs(h - innerHeight) < 140) return;
       dpr = Math.min(devicePixelRatio || 1, 2);
       w = innerWidth;
@@ -277,7 +275,7 @@ export default function Sky() {
     const onVisible = () => { if (!document.hidden) settle(); };
 
     resize();
-    // Fora do pacote principal: o texto pinta antes, as estrelas chegam logo depois.
+    // Fora do pacote principal: o texto pinta antes das estrelas.
     import("@/lib/sky/data.json").then(({ default: d }) => {
       if (dead) return;
       for (let i = 0; i < d.stars.length; i += 4) {

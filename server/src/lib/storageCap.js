@@ -1,9 +1,6 @@
 const StorageUsage = require("../models/StorageUsage");
 
-// O bucket mora no disco do servidor caseiro, dividido com os outros apps.
-// Padrão 2GB: quando migrei, os dados do hosting ficavam no / (~4,5GB livres).
-// Quando forem pro disco grande (/srv/armazenamento, ~586GB), suba STORAGE_CAP_GB
-// no app — opt-in depois de olhar o `df -h`, nunca por acidente.
+// O bucket divide o disco com os outros apps do servidor. STORAGE_CAP_GB muda o teto.
 const CAP_BYTES = Number(process.env.STORAGE_CAP_GB || 2) * 1000 * 1000 * 1000;
 
 async function getRow() {
@@ -15,9 +12,7 @@ async function currentUsage() {
   return Number((await getRow()).bytesUsed);
 }
 
-// Chame ANTES de gerar qualquer URL de upload — barra a operação de vez, não só
-// avisa depois. `err.status = 507` (Insufficient Storage) pra rota devolver o
-// código certo sem cada chamador ter que saber o número de cor.
+// Chamar antes de liberar o envio. Lança 507 (Insufficient Storage).
 async function ensureRoom(extraBytes) {
   const used = await currentUsage();
   if (used + extraBytes > CAP_BYTES) {
@@ -33,8 +28,7 @@ async function addUsage(bytes) {
   if (bytes > 0) await (await getRow()).increment("bytesUsed", { by: bytes });
 }
 
-// Não deixa o contador ir negativo por causa de alguma diferença de contagem —
-// prefiro superestimar o uso (trava um pouco cedo) a subestimar (deixa passar).
+// Nunca negativo: melhor superestimar o uso.
 async function removeUsage(bytes) {
   if (bytes <= 0) return;
   const row = await getRow();

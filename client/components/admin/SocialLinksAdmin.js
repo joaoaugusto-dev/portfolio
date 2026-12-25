@@ -2,16 +2,13 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { getSocialLinks, api, FRESH } from "@/lib/api";
-import { revalidateHome } from "@/lib/actions";
 import useReorder from "@/lib/useReorder";
 import { Spot, Toast, useToast } from "@/components/Fx";
 import IconPicker from "@/components/admin/IconPicker";
 import iconListSocial from "@/components/admin/iconListSocial";
+import { field, MoveButtons, publish, SaveOrder } from "@/components/admin/ui";
 
 const empty = { label: "", href: "", icon: "fa-solid fa-link" };
-
-const field =
-  "w-full rounded-xl border border-white/10 bg-background px-3 py-2 outline-none transition-all duration-300 focus:border-accent focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--accent-2)_13%,transparent)]";
 
 export default function SocialLinksAdmin({ token }) {
   const [links, setLinks] = useState([]);
@@ -39,9 +36,7 @@ export default function SocialLinksAdmin({ token }) {
     try {
       setLinks(await api.reorderSocialLinks(token, links.map((l) => l.id)));
       notify("Ordem salva");
-      revalidateHome().catch(() =>
-        notify("Salvo, mas não consegui atualizar a home — atualize a página do admin e tente de novo.", "error"),
-      );
+      publish(notify);
     } catch (err) {
       setError(err.message);
       refresh();
@@ -56,7 +51,7 @@ export default function SocialLinksAdmin({ token }) {
   function startEdit(l) {
     setEditingId(l.id);
     setForm({ ...l });
-    if (innerWidth < 1024) scrollTo({ top: 0, behavior: "smooth" }); // no desktop o form é sticky
+    if (innerWidth < 1024) scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function resetForm() {
@@ -74,9 +69,7 @@ export default function SocialLinksAdmin({ token }) {
       notify(editingId ? "Rede social atualizada" : "Rede social adicionada");
       resetForm();
       refresh();
-      revalidateHome().catch(() =>
-        notify("Salvo, mas não consegui atualizar a home — atualize a página do admin e tente de novo.", "error"),
-      );
+      publish(notify);
     } catch (err) {
       setError(err.message);
       notify(err.message, "error");
@@ -90,9 +83,7 @@ export default function SocialLinksAdmin({ token }) {
     try {
       await api.deleteSocialLink(token, id);
       notify("Rede social excluída");
-      revalidateHome().catch(() =>
-        notify("Salvo, mas não consegui atualizar a home — atualize a página do admin e tente de novo.", "error"),
-      );
+      publish(notify);
     } catch (err) {
       setError(err.message);
       notify(err.message, "error");
@@ -163,21 +154,7 @@ export default function SocialLinksAdmin({ token }) {
           <h2 className="text-lg font-semibold">
             Redes sociais <span className="text-muted">({links.length})</span>
           </h2>
-          <AnimatePresence>
-            {dirty && (
-              <motion.button
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.9 }}
-                onClick={saveOrder}
-                disabled={reordering}
-                className="btn btn-primary sheen shrink-0 px-3 py-1.5 text-xs disabled:opacity-50"
-              >
-                {reordering && <i className="fa-solid fa-circle-notch fa-spin" aria-hidden />}
-                {reordering ? "Salvando..." : "Salvar ordem"}
-              </motion.button>
-            )}
-          </AnimatePresence>
+          <SaveOrder dirty={dirty} saving={reordering} onSave={saveOrder} />
         </div>
         <p className="-mt-1 text-xs text-muted">
           Use as setas para mudar a ordem de exibição. &quot;Email&quot; e &quot;WhatsApp&quot; também
@@ -198,28 +175,7 @@ export default function SocialLinksAdmin({ token }) {
               transition={{ type: "spring", stiffness: 400, damping: 36 }}
               className="flex items-center gap-3 rounded-xl border border-white/5 bg-surface p-2.5"
             >
-              <div className="flex shrink-0 flex-col gap-0.5">
-                <motion.button
-                  type="button"
-                  whileTap={{ y: -2 }}
-                  onClick={() => moveUp(i)}
-                  disabled={i === 0}
-                  aria-label="Mover para cima"
-                  className="flex h-5 w-7 items-center justify-center rounded border border-white/10 text-[10px] text-muted transition-colors hover:border-accent hover:text-accent-2 disabled:pointer-events-none disabled:opacity-30"
-                >
-                  <i className="fa-solid fa-chevron-up" aria-hidden />
-                </motion.button>
-                <motion.button
-                  type="button"
-                  whileTap={{ y: 2 }}
-                  onClick={() => moveDown(i)}
-                  disabled={i === links.length - 1}
-                  aria-label="Mover para baixo"
-                  className="flex h-5 w-7 items-center justify-center rounded border border-white/10 text-[10px] text-muted transition-colors hover:border-accent hover:text-accent-2 disabled:pointer-events-none disabled:opacity-30"
-                >
-                  <i className="fa-solid fa-chevron-down" aria-hidden />
-                </motion.button>
-              </div>
+              <MoveButtons first={i === 0} last={i === links.length - 1} onUp={() => moveUp(i)} onDown={() => moveDown(i)} />
 
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-background text-lg text-accent-2">
                 <i className={l.icon} aria-hidden />

@@ -27,8 +27,7 @@ const ALL_LINKS = [
   ["contato", "Contato", "Contact", "fa-solid fa-paper-plane", "contact"],
 ];
 
-// `order` = chaves das seções visíveis, na ordem definida no admin (page.js).
-// Sem ele (páginas fora da home) a nav não mostra links, então o padrão só importa aqui.
+// `order`: chaves das seções visíveis, na ordem do painel.
 export default function Nav({ texts, order }) {
   const links = useMemo(
     () => (order ? order.map((k) => ALL_LINKS.find((l) => l[4] === k)).filter(Boolean) : ALL_LINKS),
@@ -54,7 +53,7 @@ export default function Nav({ texts, order }) {
       const max = document.documentElement.scrollHeight - innerHeight;
       const y = scrollY;
       setScrolled(y > 8);
-      // scaleX em vez de width: a barra de progresso não reflui a página a cada pixel.
+      // scaleX em vez de width: não reflui a página a cada pixel.
       if (bar.current) bar.current.style.transform = `scaleX(${max > 0 ? y / max : 0})`;
       // Descendo, a barra encolhe pro nome da seção; subindo, o convite volta.
       if (Math.abs(y - last) > 6) {
@@ -67,8 +66,7 @@ export default function Nav({ texts, order }) {
     return () => removeEventListener("scroll", onScroll);
   }, []);
 
-  // Seção atual = a última que passou do meio da tela. Conta direta em vez de
-  // observer: num salto longo o observer pulava seções e a barra ficava mentindo.
+  // Seção atual: a última que passou do meio da tela. Observer pula seções em salto longo.
   useEffect(() => {
     if (!isHome) return;
     const els = links.map(([id]) => document.getElementById(id)).filter(Boolean);
@@ -89,7 +87,7 @@ export default function Nav({ texts, order }) {
     };
   }, [isHome, links]);
 
-  // Cada clique solta uma explosãozinha de elementos de dev por trás do nome.
+  // Cada clique solta elementos de dev atrás do nome.
   function burst(strength) {
     if (reduced) return;
     const n = 6 + Math.round(strength * 6);
@@ -103,7 +101,7 @@ export default function Nav({ texts, order }) {
         icon: isIcon ? BITS[Math.floor(Math.random() * BITS.length)] : null,
         glyph: isIcon ? null : GLYPHS[Math.floor(Math.random() * GLYPHS.length)],
         x: Math.cos(angle) * dist,
-        y: Math.sin(angle) * dist - 10, // leve empurrão pra cima
+        y: Math.sin(angle) * dist - 10,
         rotate: (Math.random() - 0.5) * 240,
         scale: 0.7 + Math.random() * 0.8,
       };
@@ -186,8 +184,7 @@ export default function Nav({ texts, order }) {
               <span className="relative">{wordmark}</span>
             </button>
           ) : (
-            // Fora da home não tem o que a nav do meio ofereceria (âncoras de seção,
-            // troca de idioma) nem o easter egg — clicar no nome só volta pro portfólio.
+            // Fora da home não há seções nem troca de idioma: o nome só volta para o portfólio.
             <Link href="/" className="font-semibold tracking-tight">
               {wordmark}
             </Link>
@@ -222,8 +219,7 @@ export default function Nav({ texts, order }) {
         </nav>
       </header>
 
-      {/* Celular: a barra diz ONDE a pessoa está, em palavras, e abre a lista inteira.
-          Oito ícones sem nome pediam adivinhação. */}
+      {/* Celular: a barra mostra a seção atual e abre a lista inteira. */}
       {isHome && (
         <>
           {/* Só no topo: avisa que a página continua. Ao rolar, sai e a barra de seções assume. */}

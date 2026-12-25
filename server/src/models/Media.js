@@ -1,8 +1,7 @@
 const { DataTypes } = require("sequelize");
 const sequelize = require("../db");
 
-// Metadados dos uploads. Os bytes ficam no Storage; título/descrição/data ficam aqui,
-// que é o que a página /midia/<nome> mostra.
+// Metadados dos arquivos do bucket, mostrados em /midia/<nome>.
 const Media = sequelize.define("Media", {
   name: { type: DataTypes.STRING, allowNull: false, unique: true }, // slug + extensão
   title: { type: DataTypes.STRING, allowNull: false },

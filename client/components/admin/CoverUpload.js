@@ -3,8 +3,7 @@ import { useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { api } from "@/lib/api";
 
-// Upload direto de capa (curso/projeto): o servidor comprime e converte pra webp
-// e devolve a URL final — o campo abaixo só guarda o resultado.
+// Envia a capa; o servidor converte para webp e devolve a URL final.
 export default function CoverUpload({ token, value, onChange, label = "Imagem" }) {
   const [over, setOver] = useState(false);
   const [uploading, setUploading] = useState(false);

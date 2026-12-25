@@ -1,5 +1,4 @@
-// Ícones curados pra habilidades técnicas: logos de marca (fa-brands) +
-// alguns fa-solid genéricos (backend/dados/hardware sem logo próprio).
+// Ícones para habilidades técnicas.
 const ICONS = [
   ["flutter", "flutter mobile app", "fa-brands"],
   ["dart-lang", "dart linguagem", "fa-brands"],

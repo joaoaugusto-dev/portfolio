@@ -1,5 +1,5 @@
 // Confere o bucket de ponta a ponta: envio em stream, HEAD, Range, leitura, 404 e remoção.
-//   node scripts/check-storage.js   (com BUCKET_URL/NAME/TOKEN no ambiente — ex.: dentro do container)
+//   node scripts/check-storage.js   (com BUCKET_URL/NAME/TOKEN no ambiente, ex.: dentro do container)
 require("dotenv").config();
 const assert = require("assert");
 const { Readable } = require("stream");

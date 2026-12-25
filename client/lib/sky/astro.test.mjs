@@ -1,4 +1,4 @@
-// node lib/sky/astro.test.mjs — confere a conta do céu contra fatos conhecidos.
+// node lib/sky/astro.test.mjs: confere a conta do céu contra fatos conhecidos.
 import assert from "node:assert/strict";
 import { siderealDeg, altAz, sunAlt, sunriseAz, moon, camera, AZ0 } from "./astro.js";
 

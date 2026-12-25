@@ -2,19 +2,14 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence, useInView, useReducedMotion } from "framer-motion";
 
-// ponytail: todos os efeitos "de base" moram aqui. São primitivas pequenas
-// usadas pelo site inteiro — separar em vários arquivos só somaria imports.
-// O fundo (céu) mora em Sky.js.
+// ponytail: os efeitos do site inteiro num arquivo só. O céu mora em Sky.js.
 
-/* -------------------------------------------------------------------------- */
-/*  Card com luz e borda que seguem o ponteiro                                */
-/* -------------------------------------------------------------------------- */
+// Card com luz e borda que seguem o ponteiro.
 
 export function Spot({ as: Tag = "div", className = "", children, ...rest }) {
   const rect = useRef(null);
 
-  // Mede na entrada, não a cada movimento: getBoundingClientRect no meio do
-  // pointermove forçaria recálculo de layout 60x por segundo.
+  // Mede na entrada: getBoundingClientRect a cada movimento forçaria layout.
   function enter(e) {
     if (e.pointerType !== "mouse") return;
     rect.current = e.currentTarget.getBoundingClientRect();
@@ -33,49 +28,13 @@ export function Spot({ as: Tag = "div", className = "", children, ...rest }) {
   );
 }
 
-/* -------------------------------------------------------------------------- */
-/*  Elemento que "puxa" o cursor                                              */
-/* -------------------------------------------------------------------------- */
-
-export function Magnetic({ children, strength = 0.3, className = "" }) {
-  const ref = useRef(null);
-  const reduced = useReducedMotion();
-
-  function move(e) {
-    if (reduced || e.pointerType !== "mouse") return;
-    const r = ref.current.getBoundingClientRect();
-    const x = (e.clientX - r.left - r.width / 2) * strength;
-    const y = (e.clientY - r.top - r.height / 2) * strength;
-    ref.current.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-  }
-  function leave() {
-    ref.current.style.transform = "";
-  }
-
-  return (
-    <span
-      ref={ref}
-      onPointerMove={move}
-      onPointerLeave={leave}
-      className={`inline-block will-change-transform ${className}`}
-      style={{ transition: "transform .4s var(--ease-out)" }}
-    >
-      {children}
-    </span>
-  );
-}
-
-/* -------------------------------------------------------------------------- */
-/*  Número que conta ao entrar na tela                                        */
-/* -------------------------------------------------------------------------- */
+// Número que conta ao entrar na tela.
 
 export function Counter({ to, duration = 1400, suffix = "", className = "" }) {
   const ref = useRef(null);
   const inView = useInView(ref, { once: true, margin: "-60px" });
   const reduced = useReducedMotion();
-  // Começa no valor final, não em 0: o HTML do servidor é o que o Google lê, e
-  // com 0 ele indexava "0 Projetos no GitHub" / "0 Cursos e formações". A
-  // contagem continua igual — o rAF só assume quando a seção entra na tela.
+  // Começa no valor final: é o que vai no HTML e o Google lê.
   const [n, setN] = useState(to);
 
   useEffect(() => {
@@ -84,7 +43,7 @@ export function Counter({ to, duration = 1400, suffix = "", className = "" }) {
     const t0 = performance.now();
     const tick = (t) => {
       const p = Math.min(1, (t - t0) / duration);
-      setN(Math.round(to * (1 - Math.pow(1 - p, 3)))); // easeOutCubic
+      setN(Math.round(to * (1 - Math.pow(1 - p, 3))));
       if (p < 1) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -99,9 +58,7 @@ export function Counter({ to, duration = 1400, suffix = "", className = "" }) {
   );
 }
 
-/* -------------------------------------------------------------------------- */
-/*  Aviso flutuante do painel                                                 */
-/* -------------------------------------------------------------------------- */
+// Aviso flutuante do painel.
 
 export function Toast({ toast }) {
   return (

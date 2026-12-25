@@ -1,5 +1,4 @@
-// Categorias de habilidade técnica: filtro fixo no site e opções no admin.
-// Não é uma entidade do banco — muda raramente e não foi pedido CRUD pra ela.
+// Categorias de habilidade técnica: filtro no site e opções no painel.
 export const skillCats = [
   ["all", "Tudo", "All"],
   ["mobile", "Mobile", "Mobile"],

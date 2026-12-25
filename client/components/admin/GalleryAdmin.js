@@ -2,14 +2,14 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence, Reorder, useDragControls } from "framer-motion";
 import { getGallery, api, FRESH } from "@/lib/api";
-import { revalidateHome } from "@/lib/actions";
 import { sortGalleryByDate, groupByEvent, formatEventDate, eventKey } from "@/lib/gallerySort";
 import { Spot, Toast, useToast } from "@/components/Fx";
 import ImageCropUpload from "@/components/admin/ImageCropUpload";
 import CropModal, { loadImage } from "@/components/admin/CropModal";
+import TranslateButton from "@/components/admin/TranslateButton";
+import { field, MoveButtons, publish } from "@/components/admin/ui";
 
-// Linha arrastável: só o "puxador" (DragHandle) inicia o arrasto, então clicar em
-// botões/select da linha continua funcionando, e o touch usa touch-none no puxador.
+// Só o puxador inicia o arrasto; botões e select da linha seguem clicáveis.
 const DragCtx = createContext(null);
 function DragRow({ value, className, children }) {
   const controls = useDragControls();
@@ -36,10 +36,7 @@ function DragHandle() {
 const emptyEvent = { eventName: "", eventNameEn: "", eventDate: "" };
 const emptyItem = { image: "", width: null, height: null, captionPt: "", captionEn: "", ...emptyEvent };
 
-const field =
-  "w-full rounded-xl border border-white/10 bg-background px-3 py-2 outline-none transition-all duration-300 focus:border-accent focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--accent-2)_13%,transparent)]";
-
-// Só os campos que definem a "pasta" — usado ao mover foto e ao renomear grupo.
+// Campos que definem a pasta.
 function eventOf(o) {
   return { eventName: o.eventName || "", eventNameEn: o.eventNameEn || "", eventDate: o.eventDate || "" };
 }
@@ -50,8 +47,7 @@ export default function GalleryAdmin({ token }) {
   const [error, setError] = useState("");
   const [toast, notify] = useToast();
 
-  // Adição em massa: os dados do evento valem pro lote inteiro, a legenda é de
-  // cada foto.
+  // Lote: os dados do evento valem para todas; a legenda é de cada foto.
   const [event, setEvent] = useState(emptyEvent);
   const [picked, setPicked] = useState([]); // { uid, file, url, captionPt, captionEn }
   const [progress, setProgress] = useState(null); // { done, total } enquanto envia
@@ -59,7 +55,7 @@ export default function GalleryAdmin({ token }) {
   const [cropping, setCropping] = useState(null); // foto do lote sendo recortada
   const fileRef = useRef(null);
 
-  // Edição de uma foto só (null = formulário está no modo lote).
+  // null: formulário no modo lote.
   const [editing, setEditing] = useState(null);
 
   // Pasta sendo renomeada e pastas recolhidas.
@@ -84,12 +80,10 @@ export default function GalleryAdmin({ token }) {
   }, []);
 
   function syncHome() {
-    revalidateHome().catch(() =>
-      notify("Salvo, mas não consegui atualizar a home — atualize a página do admin e tente de novo.", "error"),
-    );
+    publish(notify);
   }
 
-  // ---------- adição em massa ----------
+  // Adição em lote
 
   async function addFiles(list) {
     const novos = await Promise.all(
@@ -111,8 +105,7 @@ export default function GalleryAdmin({ token }) {
     if (novos.length) setPicked((p) => [...p, ...novos]);
   }
 
-  // Troca o arquivo da foto pelo recorte, ainda antes de enviar — o upload no
-  // submit usa p.file, então não muda mais nada no fluxo.
+  // Troca o arquivo pelo recorte antes do envio.
   async function applyCrop(blob) {
     const url = URL.createObjectURL(blob);
     const img = await loadImage(url).catch(() => null);
@@ -149,8 +142,7 @@ export default function GalleryAdmin({ token }) {
     setProgress({ done: 0, total: picked.length });
     let enviadas = 0;
     try {
-      // Uma de cada vez de propósito: a ordem de envio vira a ordem na pasta
-      // (empate de "order" cai no createdAt), e o contador mostra progresso real.
+      // Uma de cada vez: a ordem de envio vira a ordem na pasta.
       for (const p of picked) {
         const { url, width, height } = await api.uploadCover(token, p.file);
         await api.createGalleryItem(token, {
@@ -167,8 +159,7 @@ export default function GalleryAdmin({ token }) {
       notify(picked.length === 1 ? "Foto adicionada" : `${picked.length} fotos adicionadas`);
       clearPicked();
     } catch (err) {
-      // Só as que ainda não subiram continuam na lista — senão tentar de novo
-      // subiria duplicado o que já entrou.
+      // Mantém só as que faltam, para uma nova tentativa não duplicar.
       setPicked((l) => {
         l.slice(0, enviadas).forEach((x) => URL.revokeObjectURL(x.url));
         return l.slice(enviadas);
@@ -184,11 +175,11 @@ export default function GalleryAdmin({ token }) {
     }
   }
 
-  // ---------- edição de uma foto ----------
+  // Edição de uma foto
 
   function startEdit(it) {
     setEditing({ ...emptyItem, ...it, eventDate: it.eventDate?.slice(0, 10) || "" });
-    if (innerWidth < 1024) scrollTo({ top: 0, behavior: "smooth" }); // no desktop o form é sticky
+    if (innerWidth < 1024) scrollTo({ top: 0, behavior: "smooth" });
   }
 
   async function handleEditSubmit(e) {
@@ -210,8 +201,7 @@ export default function GalleryAdmin({ token }) {
     }
   }
 
-  // Recorte de foto já postada salva na hora: o arquivo novo já subiu, então
-  // deixar pra "Salvar alterações" só arriscava perder o recorte.
+  // Salva o recorte na hora: o arquivo novo já subiu.
   async function saveCropped(next) {
     setEditing(next);
     try {
@@ -238,7 +228,7 @@ export default function GalleryAdmin({ token }) {
     refresh();
   }
 
-  // ---------- pastas ----------
+  // Pastas
 
   async function moveTo(it, destino) {
     try {
@@ -254,8 +244,7 @@ export default function GalleryAdmin({ token }) {
   async function saveRename() {
     const alvo = items.filter((it) => eventKey(it) === renaming.key);
     try {
-      // Sem endpoint de update em lote no backend; são poucas fotos por pasta,
-      // então um PUT por foto resolve sem inventar rota nova.
+      // ponytail: um PUT por foto; são poucas por pasta. Rota em lote se crescer.
       for (const it of alvo) await api.updateGalleryItem(token, it.id, eventOf(renaming));
       notify("Pasta atualizada");
       setRenaming(null);
@@ -266,11 +255,9 @@ export default function GalleryAdmin({ token }) {
     }
   }
 
-  // ---------- setas pra reordenar dentro da pasta ----------
+  // Ordem dentro da pasta
 
-  // { [chave-da-pasta]: ids[] } com a ordem provisória enquanto não salva —
-  // várias pastas abertas ao mesmo tempo, cada uma com sua própria mudança
-  // pendente. Só vira PUT quando clica em "Salvar ordem" daquela pasta.
+  // { [chave da pasta]: ids[] }: ordem provisória até "Salvar ordem".
   const [pending, setPending] = useState({});
   const [savingKey, setSavingKey] = useState(null);
 
@@ -288,7 +275,6 @@ export default function GalleryAdmin({ token }) {
     setPending((p) => ({ ...p, [key]: next }));
   }
 
-  // Arrastar troca a ordem provisória da pasta; salva no mesmo botão "Salvar ordem".
   function setOrder(f, ids) {
     setPending((p) => ({ ...p, [f.key ?? "sem-evento"]: ids }));
   }
@@ -344,7 +330,7 @@ export default function GalleryAdmin({ token }) {
             }}
           />
 
-          <EventFields value={editing} onChange={(v) => setEditing({ ...editing, ...v })} />
+          <EventFields token={token} value={editing} onChange={(v) => setEditing({ ...editing, ...v })} />
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
@@ -357,7 +343,7 @@ export default function GalleryAdmin({ token }) {
               />
             </div>
             <div>
-              <label className="mb-1 block text-sm text-muted">Legenda (EN)</label>
+              <label className="mb-1 block text-sm text-muted">Legenda (EN)<TranslateButton token={token} from={editing.captionPt} onResult={(t) => setEditing((e) => ({ ...e, captionEn: t }))} /></label>
               <input
                 value={editing.captionEn}
                 onChange={(e) => setEditing({ ...editing, captionEn: e.target.value })}
@@ -390,7 +376,7 @@ export default function GalleryAdmin({ token }) {
             Adicionar fotos
           </h2>
 
-          <EventFields value={event} onChange={(v) => setEvent({ ...event, ...v })} />
+          <EventFields token={token} value={event} onChange={(v) => setEvent({ ...event, ...v })} />
           <p className="-mt-2 text-xs text-muted">
             Os dados do evento valem pra todas as fotos deste envio — a legenda é individual.
           </p>
@@ -450,14 +436,23 @@ export default function GalleryAdmin({ token }) {
                       placeholder="Legenda (PT) — opcional"
                       className={`${field} py-1.5 text-sm`}
                     />
-                    <input
-                      value={p.captionEn}
-                      onChange={(e) =>
-                        setPicked((l) => l.map((x) => (x.uid === p.uid ? { ...x, captionEn: e.target.value } : x)))
-                      }
-                      placeholder="Legenda (EN) — opcional"
-                      className={`${field} py-1.5 text-sm`}
-                    />
+                    <div className="relative">
+                      <input
+                        value={p.captionEn}
+                        onChange={(e) =>
+                          setPicked((l) => l.map((x) => (x.uid === p.uid ? { ...x, captionEn: e.target.value } : x)))
+                        }
+                        placeholder="Legenda (EN) — opcional"
+                        className={`${field} py-1.5 pr-24 text-sm`}
+                      />
+                      <span className="absolute right-1 top-1/2 -translate-y-1/2">
+                        <TranslateButton
+                          token={token}
+                          from={p.captionPt}
+                          onResult={(t) => setPicked((l) => l.map((x) => (x.uid === p.uid ? { ...x, captionEn: t } : x)))}
+                        />
+                      </span>
+                    </div>
                   </div>
                   <div className="flex shrink-0 flex-col gap-1.5">
                     <button
@@ -514,7 +509,7 @@ export default function GalleryAdmin({ token }) {
           <div key={f.key || "sem-evento"} className="rounded-xl border border-white/5 bg-surface">
             {renaming?.key === f.key ? (
               <div className="space-y-3 border-b border-white/5 p-3">
-                <EventFields value={renaming} onChange={(v) => setRenaming({ ...renaming, ...v })} />
+                <EventFields token={token} value={renaming} onChange={(v) => setRenaming({ ...renaming, ...v })} />
                 <div className="flex gap-2">
                   <button onClick={saveRename} className="btn btn-primary sheen flex-1 py-2 text-sm">
                     Aplicar às {f.items.length} fotos
@@ -591,28 +586,7 @@ export default function GalleryAdmin({ token }) {
                         className={`flex items-center gap-3 rounded-lg border bg-background p-2 ${editing?.id === it.id ? "border-accent shadow-[0_0_0_3px_color-mix(in_srgb,var(--accent-2)_20%,transparent)]" : "border-transparent"}`}
                       >
                         <DragHandle />
-                        <div className="flex shrink-0 flex-col gap-0.5">
-                          <motion.button
-                            type="button"
-                            whileTap={{ y: -2 }}
-                            onClick={() => moveItem(f, i, -1)}
-                            disabled={i === 0}
-                            aria-label="Mover para cima"
-                            className="flex h-5 w-7 items-center justify-center rounded border border-white/10 text-[10px] text-muted transition-colors hover:border-accent hover:text-accent-2 disabled:pointer-events-none disabled:opacity-30"
-                          >
-                            <i className="fa-solid fa-chevron-up" aria-hidden />
-                          </motion.button>
-                          <motion.button
-                            type="button"
-                            whileTap={{ y: 2 }}
-                            onClick={() => moveItem(f, i, 1)}
-                            disabled={i === f.items.length - 1}
-                            aria-label="Mover para baixo"
-                            className="flex h-5 w-7 items-center justify-center rounded border border-white/10 text-[10px] text-muted transition-colors hover:border-accent hover:text-accent-2 disabled:pointer-events-none disabled:opacity-30"
-                          >
-                            <i className="fa-solid fa-chevron-down" aria-hidden />
-                          </motion.button>
-                        </div>
+                        <MoveButtons first={i === 0} last={i === f.items.length - 1} onUp={() => moveItem(f, i, -1)} onDown={() => moveItem(f, i, 1)} />
 
                         {/* eslint-disable-next-line @next/next/no-img-element -- miniatura da API, sem otimização */}
                         <img src={it.image} alt="" className="h-24 w-36 shrink-0 rounded-lg object-cover sm:h-28 sm:w-44" />
@@ -686,7 +660,7 @@ export default function GalleryAdmin({ token }) {
   );
 }
 
-function EventFields({ value, onChange }) {
+function EventFields({ token, value, onChange }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <div>
@@ -699,7 +673,7 @@ function EventFields({ value, onChange }) {
         />
       </div>
       <div>
-        <label className="mb-1 block text-sm text-muted">Evento / projeto (EN)</label>
+        <label className="mb-1 block text-sm text-muted">Evento / projeto (EN)<TranslateButton token={token} from={value.eventName} onResult={(t) => onChange({ eventNameEn: t })} /></label>
         <input
           value={value.eventNameEn || ""}
           onChange={(e) => onChange({ eventNameEn: e.target.value })}

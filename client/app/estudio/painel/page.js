@@ -45,9 +45,7 @@ export default function Dashboard() {
     if (!loading && !session) router.replace(`/${ADMIN_PATH}`);
   }, [loading, session, router]);
 
-  // Escape hatch: todo salvamento já manda atualizar a home sozinho, mas se
-  // aquele sinal falhar (rede caindo, aba aberta desde antes de um deploy),
-  // dá pra reenviar por aqui sem ter que salvar de novo.
+  // Reenvia a atualização da home se a automática falhou depois de um salvamento.
   async function forceSync() {
     setSyncing(true);
     try {

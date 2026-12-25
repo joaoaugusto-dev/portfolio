@@ -1,18 +1,16 @@
 "use client";
 import { useEffect, useState } from "react";
 import { getExperience, api, FRESH } from "@/lib/api";
-import { revalidateHome } from "@/lib/actions";
 import { Spot, Toast, useToast } from "@/components/Fx";
 import CoverUpload from "@/components/admin/CoverUpload";
 import { monthName, sortExperience } from "@/lib/experience";
+import { field, publish } from "@/components/admin/ui";
+import TranslateButton from "@/components/admin/TranslateButton";
 
 const empty = {
   rolePt: "", roleEn: "", company: "", logo: "", start: "", end: "", placePt: "", placeEn: "",
   descPt: "", descEn: "", skills: "", linkUrl: "", linkLabel: "", photos: [],
 };
-
-const field =
-  "w-full rounded-xl border border-white/10 bg-background px-3 py-2 outline-none transition-all duration-300 focus:border-accent focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--accent-2)_13%,transparent)]";
 
 export default function ExperienceAdmin({ token }) {
   const [items, setItems] = useState([]);
@@ -35,9 +33,6 @@ export default function ExperienceAdmin({ token }) {
   useEffect(() => {
     refresh();
   }, []);
-
-  const publish = () =>
-    revalidateHome().catch(() => notify("Salvo, mas não consegui atualizar a home — atualize a página do admin e tente de novo.", "error"));
 
   const reset = () => {
     setEditingId(null);
@@ -78,7 +73,7 @@ export default function ExperienceAdmin({ token }) {
       notify(editingId ? "Experiência atualizada" : "Experiência adicionada");
       reset();
       refresh();
-      publish();
+      publish(notify);
     } catch (err) {
       setError(err.message);
       notify(err.message, "error");
@@ -92,22 +87,26 @@ export default function ExperienceAdmin({ token }) {
     try {
       await api.deleteExperience(token, id);
       notify("Experiência excluída");
-      publish();
+      publish(notify);
     } catch (err) {
       notify(err.message, "error");
     }
     refresh();
   }
 
+  const translate = (key) =>
+    key.endsWith("En") && (
+      <TranslateButton token={token} from={form[key.replace(/En$/, "Pt")]} onResult={(t) => setForm((f) => ({ ...f, [key]: t }))} />
+    );
   const input = (key, label, props = {}) => (
     <label className="block">
-      <span className="mb-1 block text-sm text-muted">{label}</span>
+      <span className="mb-1 block text-sm text-muted">{label}{translate(key)}</span>
       <input value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} className={field} {...props} />
     </label>
   );
   const area = (key, label) => (
     <label className="block">
-      <span className="mb-1 block text-sm text-muted">{label}</span>
+      <span className="mb-1 block text-sm text-muted">{label}{translate(key)}</span>
       <textarea rows={5} value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} className={field} />
     </label>
   );

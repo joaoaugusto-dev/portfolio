@@ -45,8 +45,7 @@ html {
   font-size: clamp(16px, 4vw, 17.5px);
   scroll-behavior: smooth;
   scroll-padding-top: 1.75rem; /* o título da seção não para embaixo do cabeçalho */
-  /* Compensar a nav é trabalho do scroll-mt-* de cada seção (Hero.js etc.) — um valor aqui
-     também vira "piso" do offset e ganha do scroll-mt menor, prendendo o salto longe demais. */
+  /* O desconto da nav fica no scroll-mt-* de cada seção; um valor aqui venceria o deles. */
   scrollbar-color: var(--muted) var(--surface);
   scrollbar-gutter: stable;
   -webkit-tap-highlight-color: transparent;
@@ -63,8 +62,7 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans), Arial, Helvetica, sans-serif;
   overflow-x: clip;
-  /* Sem isso, texto é selecionável e o navegador mostra o cursor de "digitar" (I-beam)
-     sobre qualquer parágrafo/título — não só sobre inputs de verdade. */
+  /* Sem o cursor de texto sobre parágrafos e títulos. */
   cursor: default;
 }
 
@@ -144,7 +142,7 @@ summary {
   opacity: 1;
 }
 
-/* Granulado de filme: tira o "liso demais" dos degradês. */
+/* Granulado por cima do fundo. */
 .grain {
   position: fixed;
   inset: 0;
@@ -154,9 +152,7 @@ summary {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-/* As classes reutilizáveis vão na camada `components` de propósito: assim um
-   `px-4` ou `rounded-3xl` do Tailwind ainda vence quando o componente precisar
-   fugir do padrão (utilities vem depois de components na cascata do v4). */
+/* Na camada `components`: um utilitário do Tailwind ainda vence. */
 @layer components {
   .eyebrow {
     font-family: var(--font-mono), monospace;
@@ -172,9 +168,7 @@ summary {
     -webkit-backdrop-filter: blur(12px);
   }
 
-  /* Card premium: borda que acende no ponteiro + luz interna que o segue.
-     Tudo em pseudo-elementos compostos — zero layout, roda liso no celular
-     (onde, sem hover, simplesmente não acende). */
+  /* Borda e luz interna que seguem o ponteiro, em pseudo-elementos. */
   .spot {
     position: relative;
     isolation: isolate;
@@ -334,8 +328,7 @@ summary {
     animation: rise 0.75s var(--ease-out) both;
   }
 
-  /* Efeitos de ponteiro só onde existe ponteiro de verdade. No celular o card
-     fica estático — sem listener, sem repaint, sem gastar bateria. */
+  /* Só onde existe ponteiro de verdade. */
   @media (hover: hover) and (pointer: fine) {
     .spot:hover::before,
     .spot:hover::after {
@@ -371,7 +364,7 @@ summary {
 
   @media (hover: none) {
     .glass {
-      /* backdrop-filter em tela cheia é o efeito mais caro na GPU de celular. */
+      /* backdrop-filter pesa na GPU do celular. */
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
       background: color-mix(in srgb, var(--surface) 92%, transparent);
@@ -405,9 +398,7 @@ summary {
 /* Palavra maior que a coluna (vem do painel) quebra em vez de empurrar a página. */
 h2, h3, .starmap, #midia a { overflow-wrap: anywhere; }
 
-/* -------------------------------------------------------------------------- */
-/*  Hero                                                                       */
-/* -------------------------------------------------------------------------- */
+/* Hero */
 .hero {
   --name: clamp(2.35rem, 4.7vw, 4.25rem);
   position: relative;
@@ -553,9 +544,7 @@ h2, h3, .starmap, #midia a { overflow-wrap: anywhere; }
   50% { transform: translateY(0.35rem); }
 }
 
-/* -------------------------------------------------------------------------- */
-/*  Janelas (<dialog> nativo: foco preso, Esc e botão voltar do Android)        */
-/* -------------------------------------------------------------------------- */
+/* Janelas (<dialog> nativo: foco preso, Esc e botão voltar do Android) */
 .dlg {
   margin: auto;
   padding: 0;
@@ -687,10 +676,7 @@ h2, h3, .starmap, #midia a { overflow-wrap: anywhere; }
   .deck > * { width: calc((100% - var(--gx, 1.5rem) * (var(--n, 1) - 1)) / var(--n, 1) - 0.02px); }
 }
 
-/* -------------------------------------------------------------------------- */
-/*  Mapa de habilidades: a grade anda em zigue-zague (→ depois ←), pra quem é   */
-/*  vizinho na lista continuar vizinho na tela em 3, 5 ou 7 colunas.            */
-/* -------------------------------------------------------------------------- */
+/* Mapa de habilidades: grade em zigue-zague, vizinho na lista continua vizinho na tela. */
 .starmap {
   position: relative;
   display: grid;
@@ -699,7 +685,7 @@ h2, h3, .starmap, #midia a { overflow-wrap: anywhere; }
   gap: 1.75rem 0.5rem;
 }
 
-/* Desalinho fixo por posição: céu, não planilha. */
+/* Desalinho fixo por posição. */
 .starmap > :nth-child(5n + 1) { translate: 0 0.4rem; }
 .starmap > :nth-child(5n + 2) { translate: 0 -0.7rem; }
 .starmap > :nth-child(5n + 3) { translate: 0 0.9rem; }
@@ -739,10 +725,7 @@ h2, h3, .starmap, #midia a { overflow-wrap: anywhere; }
   .starmap > :nth-child(14n) { grid-column: 1; }
 }
 
-/* -------------------------------------------------------------------------- */
-/*  Contribuições: uma coluna por semana. No celular o ano quebra em duas       */
-/*  metades empilhadas, pra o quadradinho continuar grande e nada rolar de lado.*/
-/* -------------------------------------------------------------------------- */
+/* Contribuições: uma coluna por semana. No celular o ano quebra em duas metades empilhadas, pra o quadradinho continuar grande e nada rolar de lado. */
 .contrib {
   --gap: clamp(2px, 0.28vw, 4px);
   display: grid;
@@ -791,9 +774,7 @@ h2, h3, .starmap, #midia a { overflow-wrap: anywhere; }
   .contrib { grid-template-columns: repeat(var(--weeks), minmax(0, 1fr)); }
 }
 
-/* -------------------------------------------------------------------------- */
-/*  Rodapé: amanhecer atrás da Serra                                           */
-/* -------------------------------------------------------------------------- */
+/* Rodapé: amanhecer atrás da Serra */
 .dawn {
   position: relative;
   isolation: isolate;

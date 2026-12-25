@@ -7,11 +7,7 @@ function moved(list, from, to) {
   return next;
 }
 
-// Setas em vez de arrastar: o gesto de pointer drag ficava instável (touch
-// perdia o alvo, mouse pulava item), e salvar a cada solta do dedo dava erro
-// de rede toda hora. Aqui mover só mexe no estado local e marca "dirty" — só
-// vai pro servidor quando o usuário clica em "Salvar ordem", uma vez, com o
-// array inteiro.
+// Mover só mexe no estado local; a ordem vai para o servidor uma vez, em "Salvar ordem".
 export default function useReorder(list, setList, onSave) {
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -33,7 +29,7 @@ export default function useReorder(list, setList, onSave) {
     }
   }
 
-  // Troca a lista inteira de uma vez (reordenação por grupos, ex.: itens com subitens).
+  // Troca a lista inteira (itens com subitens).
   function replace(next) {
     setList(next);
     setDirty(true);

@@ -1,15 +1,13 @@
 import { NextResponse } from "next/server";
 
-// Nome real da rota (pasta app/estudio). Fica fixo — só a URL pública que aponta
-// pra ele muda, via NEXT_PUBLIC_ADMIN_PATH no .env.
+// Nome interno da rota (app/estudio). A URL pública vem de NEXT_PUBLIC_ADMIN_PATH.
 const INTERNAL = "estudio";
 
 export function proxy(req) {
   const adminPath = (process.env.NEXT_PUBLIC_ADMIN_PATH || INTERNAL).replace(/^\/+|\/+$/g, "");
   const { pathname } = req.nextUrl;
 
-  // Path customizado configurado: o nome interno "estudio" para de responder,
-  // pra alguém adivinhando a rota óbvia não achar nada.
+  // Com caminho próprio configurado, o nome interno deixa de responder.
   if (adminPath !== INTERNAL && (pathname === `/${INTERNAL}` || pathname.startsWith(`/${INTERNAL}/`))) {
     return NextResponse.redirect(new URL("/", req.url));
   }

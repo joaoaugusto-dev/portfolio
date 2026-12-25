@@ -1,6 +1,6 @@
 const express = require("express");
 const bcrypt = require("bcryptjs");
-const rateLimit = require("express-rate-limit");
+const { rateLimit } = require("express-rate-limit");
 const Admin = require("../models/Admin");
 const { sign } = require("../lib/auth");
 const asyncRoute = require("../middleware/asyncRoute");
@@ -17,8 +17,7 @@ const loginLimit = rateLimit({
   message: { error: "Muitas tentativas. Espere alguns minutos." },
 });
 
-// Compara contra um hash qualquer quando o e-mail não existe: assim a resposta
-// leva o mesmo tempo nos dois casos e não entrega quais e-mails são admin.
+// Compara com um hash qualquer se o e-mail não existe: o tempo de resposta não revela quais são admin.
 const DUMMY = bcrypt.hashSync("x", 10);
 
 router.post("/login", loginLimit, asyncRoute(async (req, res) => {

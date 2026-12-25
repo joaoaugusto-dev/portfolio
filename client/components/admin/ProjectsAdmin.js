@@ -2,16 +2,13 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { getProjects, api, FRESH } from "@/lib/api";
-import { revalidateHome } from "@/lib/actions";
 import useReorder from "@/lib/useReorder";
 import { Spot, Toast, useToast } from "@/components/Fx";
 import CoverUpload from "@/components/admin/CoverUpload";
 import RichTextEditor from "@/components/admin/RichTextEditor";
+import { field, MoveButtons, publish, SaveOrder } from "@/components/admin/ui";
 
 const empty = { title: "", description: "", imageUrl: "", link: "", featured: false, projectDate: "", order: 0 };
-
-const field =
-  "w-full rounded-xl border border-white/10 bg-background px-3 py-2 outline-none transition-all duration-300 focus:border-accent focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--accent-2)_13%,transparent)]";
 
 export default function ProjectsAdmin({ token }) {
   const [projects, setProjects] = useState([]);
@@ -29,7 +26,7 @@ export default function ProjectsAdmin({ token }) {
       setProjects(await getProjects(FRESH));
       setError("");
     } catch (err) {
-      // Antes isso virava uma lista vazia em silêncio e parecia "não tem projeto".
+      // Falha de carga avisa, para não parecer que não há projetos.
       setError(`Não consegui carregar os projetos: ${err.message}`);
     } finally {
       setLoading(false);
@@ -40,7 +37,7 @@ export default function ProjectsAdmin({ token }) {
     try {
       setProjects(await api.reorderProjects(token, projects.map((p) => p.id)));
       notify("Ordem salva");
-      revalidateHome().catch(() => notify("Salvo, mas não consegui atualizar a home — atualize a página do admin e tente de novo.", "error"));
+      publish(notify);
     } catch (err) {
       setError(err.message);
       refresh();
@@ -55,7 +52,7 @@ export default function ProjectsAdmin({ token }) {
   function startEdit(p) {
     setEditingId(p.id);
     setForm({ ...p, projectDate: p.projectDate?.slice(0, 10) });
-    if (innerWidth < 1024) scrollTo({ top: 0, behavior: "smooth" }); // no desktop o form é sticky
+    if (innerWidth < 1024) scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function resetForm() {
@@ -68,13 +65,13 @@ export default function ProjectsAdmin({ token }) {
     setError("");
     setSaving(true);
     try {
-      // Sem campo "Ordem" no formulário: projeto novo entra no fim, depois é arrastado.
+      // Projeto novo entra no fim; a ordem muda pelas setas.
       if (editingId) await api.updateProject(token, editingId, form);
       else await api.createProject(token, { ...form, order: projects.length });
       notify(editingId ? "Projeto atualizado" : "Projeto adicionado");
       resetForm();
       refresh();
-      revalidateHome().catch(() => notify("Salvo, mas não consegui atualizar a home — atualize a página do admin e tente de novo.", "error"));
+      publish(notify);
     } catch (err) {
       setError(err.message);
       notify(err.message, "error");
@@ -88,7 +85,7 @@ export default function ProjectsAdmin({ token }) {
     try {
       await api.deleteProject(token, id);
       notify("Projeto excluído");
-      revalidateHome().catch(() => notify("Salvo, mas não consegui atualizar a home — atualize a página do admin e tente de novo.", "error"));
+      publish(notify);
     } catch (err) {
       setError(err.message);
       notify(err.message, "error");
@@ -154,7 +151,6 @@ export default function ProjectsAdmin({ token }) {
           </div>
         </div>
 
-        {/* Interruptor no lugar do checkbox: o estado se lê de longe. */}
         <button
           type="button"
           onClick={() => setForm({ ...form, featured: !form.featured })}
@@ -203,21 +199,7 @@ export default function ProjectsAdmin({ token }) {
           <h2 className="text-lg font-semibold">
             Projetos <span className="text-muted">({projects.length})</span>
           </h2>
-          <AnimatePresence>
-            {dirty && (
-              <motion.button
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.9 }}
-                onClick={saveOrder}
-                disabled={reordering}
-                className="btn btn-primary sheen shrink-0 px-3 py-1.5 text-xs disabled:opacity-50"
-              >
-                {reordering && <i className="fa-solid fa-circle-notch fa-spin" aria-hidden />}
-                {reordering ? "Salvando..." : "Salvar ordem"}
-              </motion.button>
-            )}
-          </AnimatePresence>
+          <SaveOrder dirty={dirty} saving={reordering} onSave={saveOrder} />
         </div>
         <p className="-mt-1 text-xs text-muted">
           Use as setas para mudar a posição no modo &quot;Relevância&quot; do site. O modo
@@ -240,28 +222,7 @@ export default function ProjectsAdmin({ token }) {
               transition={{ type: "spring", stiffness: 400, damping: 36 }}
               className="flex items-center gap-3 rounded-xl border border-white/5 bg-surface p-2.5"
             >
-              <div className="flex shrink-0 flex-col gap-0.5">
-                <motion.button
-                  type="button"
-                  whileTap={{ y: -2 }}
-                  onClick={() => moveUp(i)}
-                  disabled={i === 0}
-                  aria-label="Mover para cima"
-                  className="flex h-5 w-7 items-center justify-center rounded border border-white/10 text-[10px] text-muted transition-colors hover:border-accent hover:text-accent-2 disabled:pointer-events-none disabled:opacity-30"
-                >
-                  <i className="fa-solid fa-chevron-up" aria-hidden />
-                </motion.button>
-                <motion.button
-                  type="button"
-                  whileTap={{ y: 2 }}
-                  onClick={() => moveDown(i)}
-                  disabled={i === projects.length - 1}
-                  aria-label="Mover para baixo"
-                  className="flex h-5 w-7 items-center justify-center rounded border border-white/10 text-[10px] text-muted transition-colors hover:border-accent hover:text-accent-2 disabled:pointer-events-none disabled:opacity-30"
-                >
-                  <i className="fa-solid fa-chevron-down" aria-hidden />
-                </motion.button>
-              </div>
+              <MoveButtons first={i === 0} last={i === projects.length - 1} onUp={() => moveUp(i)} onDown={() => moveDown(i)} />
 
               {p.imageUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element -- miniatura da API, sem otimização

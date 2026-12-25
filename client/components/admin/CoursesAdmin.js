@@ -2,10 +2,11 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { getCourses, api, FRESH } from "@/lib/api";
-import { revalidateHome } from "@/lib/actions";
 import useReorder from "@/lib/useReorder";
 import { Spot, Toast, useToast } from "@/components/Fx";
 import CoverUpload from "@/components/admin/CoverUpload";
+import TranslateButton from "@/components/admin/TranslateButton";
+import { field, MoveButtons, publish, SaveOrder } from "@/components/admin/ui";
 
 const empty = {
   titlePt: "",
@@ -17,9 +18,6 @@ const empty = {
   descPt: "",
   descEn: "",
 };
-
-const field =
-  "w-full rounded-xl border border-white/10 bg-background px-3 py-2 outline-none transition-all duration-300 focus:border-accent focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--accent-2)_13%,transparent)]";
 
 export default function CoursesAdmin({ token }) {
   const [courses, setCourses] = useState([]);
@@ -47,7 +45,7 @@ export default function CoursesAdmin({ token }) {
     try {
       setCourses(await api.reorderCourses(token, courses.map((c) => c.id)));
       notify("Ordem salva");
-      revalidateHome().catch(() => notify("Salvo, mas não consegui atualizar a home — atualize a página do admin e tente de novo.", "error"));
+      publish(notify);
     } catch (err) {
       setError(err.message);
       refresh();
@@ -62,7 +60,7 @@ export default function CoursesAdmin({ token }) {
   function startEdit(c) {
     setEditingId(c.id);
     setForm({ ...c });
-    if (innerWidth < 1024) scrollTo({ top: 0, behavior: "smooth" }); // no desktop o form é sticky
+    if (innerWidth < 1024) scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function resetForm() {
@@ -80,7 +78,7 @@ export default function CoursesAdmin({ token }) {
       notify(editingId ? "Curso atualizado" : "Curso adicionado");
       resetForm();
       refresh();
-      revalidateHome().catch(() => notify("Salvo, mas não consegui atualizar a home — atualize a página do admin e tente de novo.", "error"));
+      publish(notify);
     } catch (err) {
       setError(err.message);
       notify(err.message, "error");
@@ -94,7 +92,7 @@ export default function CoursesAdmin({ token }) {
     try {
       await api.deleteCourse(token, id);
       notify("Curso excluído");
-      revalidateHome().catch(() => notify("Salvo, mas não consegui atualizar a home — atualize a página do admin e tente de novo.", "error"));
+      publish(notify);
     } catch (err) {
       setError(err.message);
       notify(err.message, "error");
@@ -125,7 +123,7 @@ export default function CoursesAdmin({ token }) {
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm text-muted">Título (EN)</label>
+            <label className="mb-1 block text-sm text-muted">Título (EN)<TranslateButton token={token} from={form.titlePt} onResult={(t) => setForm((f) => ({ ...f, titleEn: t }))} /></label>
             <input
               required
               value={form.titleEn}
@@ -158,7 +156,7 @@ export default function CoursesAdmin({ token }) {
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm text-muted">Duração (EN)</label>
+            <label className="mb-1 block text-sm text-muted">Duração (EN)<TranslateButton token={token} from={form.durationPt} onResult={(t) => setForm((f) => ({ ...f, durationEn: t }))} /></label>
             <input
               value={form.durationEn}
               onChange={(e) => setForm({ ...form, durationEn: e.target.value })}
@@ -179,7 +177,7 @@ export default function CoursesAdmin({ token }) {
           />
         </div>
         <div>
-          <label className="mb-1 block text-sm text-muted">Descrição (EN)</label>
+          <label className="mb-1 block text-sm text-muted">Descrição (EN)<TranslateButton token={token} from={form.descPt} onResult={(t) => setForm((f) => ({ ...f, descEn: t }))} /></label>
           <textarea
             required
             rows={3}
@@ -213,21 +211,7 @@ export default function CoursesAdmin({ token }) {
           <h2 className="text-lg font-semibold">
             Cursos <span className="text-muted">({courses.length})</span>
           </h2>
-          <AnimatePresence>
-            {dirty && (
-              <motion.button
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.9 }}
-                onClick={saveOrder}
-                disabled={reordering}
-                className="btn btn-primary sheen shrink-0 px-3 py-1.5 text-xs disabled:opacity-50"
-              >
-                {reordering && <i className="fa-solid fa-circle-notch fa-spin" aria-hidden />}
-                {reordering ? "Salvando..." : "Salvar ordem"}
-              </motion.button>
-            )}
-          </AnimatePresence>
+          <SaveOrder dirty={dirty} saving={reordering} onSave={saveOrder} />
         </div>
         <p className="-mt-1 text-xs text-muted">Use as setas para mudar a posição na seção do site.</p>
 
@@ -245,28 +229,7 @@ export default function CoursesAdmin({ token }) {
               transition={{ type: "spring", stiffness: 400, damping: 36 }}
               className="flex items-center gap-3 rounded-xl border border-white/5 bg-surface p-2.5"
             >
-              <div className="flex shrink-0 flex-col gap-0.5">
-                <motion.button
-                  type="button"
-                  whileTap={{ y: -2 }}
-                  onClick={() => moveUp(i)}
-                  disabled={i === 0}
-                  aria-label="Mover para cima"
-                  className="flex h-5 w-7 items-center justify-center rounded border border-white/10 text-[10px] text-muted transition-colors hover:border-accent hover:text-accent-2 disabled:pointer-events-none disabled:opacity-30"
-                >
-                  <i className="fa-solid fa-chevron-up" aria-hidden />
-                </motion.button>
-                <motion.button
-                  type="button"
-                  whileTap={{ y: 2 }}
-                  onClick={() => moveDown(i)}
-                  disabled={i === courses.length - 1}
-                  aria-label="Mover para baixo"
-                  className="flex h-5 w-7 items-center justify-center rounded border border-white/10 text-[10px] text-muted transition-colors hover:border-accent hover:text-accent-2 disabled:pointer-events-none disabled:opacity-30"
-                >
-                  <i className="fa-solid fa-chevron-down" aria-hidden />
-                </motion.button>
-              </div>
+              <MoveButtons first={i === 0} last={i === courses.length - 1} onUp={() => moveUp(i)} onDown={() => moveDown(i)} />
 
               {c.image ? (
                 // eslint-disable-next-line @next/next/no-img-element -- miniatura da API, sem otimização

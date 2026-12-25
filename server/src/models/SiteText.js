@@ -1,9 +1,7 @@
 const { DataTypes } = require("sequelize");
 const sequelize = require("../db");
 
-// Chave->valor genérico em vez de um modelo com dezenas de colunas: cobre
-// qualquer texto solto do site (Hero, Sobre, Contato, Rodapé, Menu) sem
-// precisar de migration cada vez que um texto novo vira editável.
+// Chave e valor: texto novo vira editável sem mudar a tabela.
 const SiteText = sequelize.define("SiteText", {
   key: { type: DataTypes.STRING, allowNull: false, unique: true },
   group: { type: DataTypes.STRING, allowNull: false, defaultValue: "geral" },

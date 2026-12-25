@@ -12,24 +12,13 @@ import Contact from "@/components/Contact";
 import Footer from "@/components/Footer";
 import { getHome, getGithubStats, getGithubCalendar } from "@/lib/api";
 
-// Duas camadas de cache, as duas com 60s e as duas invalidadas juntas quando o
-// admin salva (lib/actions.js): esta, do HTML da página, e a dos fetch em
-// lib/api.js (tag "home"). Com `expireTime: 3600` no next.config.mjs, o
-// Cache-Control que vai pro CDN vira s-maxage=60, stale-while-revalidate=3540 —
-// passados 60s o CDN serve a cópia velha NA HORA e revalida em background, em
-// vez de segurar a resposta enquanto renderiza.
+// Mesmo prazo dos fetch de lib/api.js. Salvar no painel expira os dois (lib/actions.js).
 export const revalidate = 60;
 
-// Ordem fixa de fallback: se a API do banco de seções estiver fora do ar ou a
-// tabela ainda não tiver sido semeada, a home cai nessa ordem em vez de sumir
-// seções inteiras.
+// Ordem usada se a lista de seções não vier da API.
 const DEFAULT_ORDER = ["about", "experience", "gallery", "skills", "projects", "news", "journey", "courses", "contact"];
 
 export default async function Home() {
-  // Uma chamada pro conteúdo, não oito: getHome() traz as 8 listas da API numa requisição só
-  // (ver server/src/routes/home.js). Cada uma dessas 8 antes pagava DNS + TLS
-  // por conta própria, 0,45s a 1,7s cada — e esse render é
-  // bloqueante pra quem cai num cache expirado, e pro admin logo depois de salvar.
   const [home, github, calendar] = await Promise.all([
     getHome().catch(() => ({})),
     getGithubStats().catch(() => null),
@@ -49,12 +38,8 @@ export default async function Home() {
     experience = [],
   } = home;
 
-  // getHome() falhando vira {} lá em cima. Se TUDO voltou vazio a API caiu, e
-  // renderizar assim gravaria
-  // uma home vazia no CDN por até `expireTime`. Lançar aqui faz o ISR descartar a
-  // revalidação e continuar servindo a última versão boa.
-  // A checagem NÃO vale no `next build`: lá, lançar quebraria o deploy inteiro em
-  // vez de preservar cache (não existe cache anterior ainda).
+  // Tudo vazio é API fora do ar: lançar faz o ISR manter a última página boa.
+  // No build não há página anterior, então segue.
   if (
     process.env.NEXT_PHASE !== "phase-production-build" &&
     !projects.length && !skills.length && !siteTexts.length

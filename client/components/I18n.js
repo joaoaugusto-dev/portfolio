@@ -4,17 +4,15 @@ import { flushSync } from "react-dom";
 import { motion } from "framer-motion";
 import { transition } from "@/lib/transition";
 
-// ponytail: no dictionary file — <T pt="..." en="..." /> keeps both strings at the
-// point of use, so there are no keys to keep in sync. PT renders on the server
-// (SEO), EN is a client swap — same behaviour as the old static site.
+// ponytail: sem dicionário. <T pt en /> deixa as duas línguas no ponto de uso.
+// O servidor sempre renderiza PT; o inglês é trocado no cliente.
 const Ctx = createContext({ lang: "pt", setLang: () => { } });
 
 export function I18nProvider({ children }) {
   const [lang, setLang] = useState("pt");
 
   useEffect(() => {
-    // Só dá pra ler URL/localStorage/navigator depois de montar, senão o HTML do
-    // servidor (sempre PT) não bate com o do cliente.
+    // Lê depois de montar: o HTML do servidor é sempre PT.
     const valid = (v) => (v === "pt" || v === "en" ? v : null);
     let saved = null;
     try { saved = localStorage.getItem("lang"); } catch { }
@@ -32,8 +30,7 @@ export function I18nProvider({ children }) {
     try { localStorage.setItem("lang", lang); } catch { }
   }, [lang]);
 
-  // Troca a língua no lugar, com um crossfade do navegador: nada remonta, então a
-  // rolagem, os filtros e a entrada do topo não recomeçam.
+  // Troca no lugar, com crossfade do navegador: rolagem e filtros não recomeçam.
   const change = (l) => transition(() => flushSync(() => setLang(l)));
 
   return <Ctx.Provider value={{ lang, setLang: change }}>{children}</Ctx.Provider>;

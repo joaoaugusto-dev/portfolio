@@ -4,8 +4,7 @@ import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import ICONS from "./iconList";
 
-// Aceita "fa-solid fa-graduation-cap" (formato salvo) — pega o último token
-// (funciona pra qualquer estilo: fa-solid, fa-brands, fa-regular).
+// "fa-solid fa-graduation-cap" -> "graduation-cap", em qualquer estilo.
 const slugOf = (value) => value?.trim().split(/\s+/).pop()?.replace("fa-", "") || "";
 
 export default function IconPicker({ value, onChange, list = ICONS }) {
@@ -13,9 +12,7 @@ export default function IconPicker({ value, onChange, list = ICONS }) {
   const [query, setQuery] = useState("");
   const [mounted, setMounted] = useState(false);
 
-  // Portal pro <body>: o botão vive dentro do form ".spot", que ganha
-  // `transform` no hover (Fx.js) — isso vira containing block de `fixed` e
-  // fazia o modal pular de centralizado pra colado na lateral do form.
+  // Portal no <body>: o `transform` do .spot no hover deslocaria o modal `fixed`.
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- mount flag, precisa rodar só client-side
     setMounted(true);

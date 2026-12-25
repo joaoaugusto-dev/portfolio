@@ -54,7 +54,6 @@ export default function Contact({ texts, socialLinks = [] }) {
             </a>
           )}
 
-          {/* Copiar o e-mail sem sair da página — um clique, uma confirmação. */}
           {email && (
             <button onClick={copy} className="btn btn-ghost !px-7 !py-3.5 text-base md:text-lg" aria-live="polite">
               <AnimatePresence mode="wait" initial={false}>

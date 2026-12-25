@@ -9,9 +9,7 @@ const fmt = (s) => {
   return `${m}:${String(r).padStart(2, "0")}`;
 };
 
-// Sem nenhum "progress" (bytes novos chegando) por esse tempo enquanto o
-// vídeo está travado esperando dado, a conexão caiu de verdade — não é só
-// uma rede lenta buferizando.
+// Esperando dado por esse tempo sem nenhum "progress": a conexão caiu.
 const STALL_TIMEOUT = 10000;
 
 export default function VideoPlayer({ src, poster, title }) {
@@ -42,18 +40,13 @@ export default function VideoPlayer({ src, poster, title }) {
     stallTimer.current = setTimeout(() => setConnectionLost(true), STALL_TIMEOUT);
   }
 
-  // Toca assim que der — o navegador já buferiza progressivamente sozinho
-  // enquanto passa, sem precisar esperar um buffer mínimo antes de começar.
-  // Se não tiver dado nenhum ainda, o próprio <video> dispara "waiting" (ver
-  // abaixo), que é o que liga o loading.
+  // Sem dado ainda, o próprio <video> dispara "waiting" e liga o loading.
   function requestPlay() {
     const v = videoRef.current;
     wantsPlay.current = true;
     setConnectionLost(false);
     v.play().catch(() => {
-      // Navegador recusou o autoplay (modo economia de dados, política mais
-      // estrita, etc.) — sem isso o loading ficava girando pra sempre. Volta
-      // pro botão de play parado, esperando um clique.
+      // Autoplay recusado: volta para o botão de play.
       wantsPlay.current = false;
       setLoading(false);
     });
@@ -97,20 +90,17 @@ export default function VideoPlayer({ src, poster, title }) {
     const onDuration = () => setDuration(v.duration);
     const onProgress = () => {
       if (v.buffered.length) setBuffered(v.buffered.end(v.buffered.length - 1));
-      // Byte chegou: a rede está viva, não é queda de conexão — só adia o prazo.
+      // Chegou dado: adia o prazo.
       if (wantsPlay.current) clearStallTimer();
     };
-    // "playing" (não "play"): dispara quando o vídeo REALMENTE está exibindo
-    // quadros, não só quando play() foi chamado — é o sinal certo de tirar o loading.
+    // "playing", não "play": só dispara quando há quadro na tela.
     const onPlaying = () => {
       setPlaying(true);
       setLoading(false);
       clearStallTimer();
     };
     const onPause = () => setPlaying(false);
-    // Travou por falta de dado — no início ou no meio do vídeo. O navegador
-    // retoma sozinho assim que tiver o suficiente; só mostramos o loading
-    // enquanto isso e armamos o prazo de "conexão caiu" nesse meio-tempo.
+    // Travou por falta de dado: mostra o loading e arma o prazo de queda.
     const onWaiting = () => {
       if (wantsPlay.current) {
         setLoading(true);
@@ -186,13 +176,13 @@ export default function VideoPlayer({ src, poster, title }) {
           setVolume(e.target.volume);
           setMuted(e.target.muted);
         }}
-        // ponytail: sem <track>/legendas — o portfólio não tem vídeos com fala que precisem.
+        // ponytail: sem legendas, nenhum vídeo tem fala que precise.
         controlsList="nodownload noremoteplayback"
         disablePictureInPicture
         onContextMenu={(e) => e.preventDefault()}
       />
 
-      {/* Play/pause central, com pulso suave ao pausar */}
+      {/* Play/pause central */}
       <AnimatePresence>
         {!playing && !loading && !connectionLost && (
           <motion.div
@@ -209,7 +199,7 @@ export default function VideoPlayer({ src, poster, title }) {
         )}
       </AnimatePresence>
 
-      {/* Carregando buffer — no início ou depois de esvaziar no meio do vídeo */}
+      {/* Carregando */}
       <AnimatePresence>
         {loading && !connectionLost && (
           <motion.div
@@ -225,7 +215,7 @@ export default function VideoPlayer({ src, poster, title }) {
         )}
       </AnimatePresence>
 
-      {/* Conexão caiu no meio do carregamento — dá pra tentar de novo do mesmo ponto */}
+      {/* Conexão caiu: tenta de novo do mesmo ponto */}
       <AnimatePresence>
         {connectionLost && (
           <motion.div

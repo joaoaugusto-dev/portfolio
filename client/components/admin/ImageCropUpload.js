@@ -4,17 +4,14 @@ import { motion, AnimatePresence } from "framer-motion";
 import { api } from "@/lib/api";
 import CropModal, { loadImage } from "@/components/admin/CropModal";
 
-// Upload de foto da galeria. Por padrão sobe a imagem inteira, sem cortar — a
-// colagem do site já se vira com a proporção original de cada foto (ver
-// Gallery.js). O corte aqui é só pra quem QUER recompor o enquadramento antes
-// de enviar; nunca é obrigatório.
+// Envio de foto da galeria. Sobe inteira por padrão; o recorte é opcional.
 export default function ImageCropUpload({ token, value, onChange }) {
   const [over, setOver] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const [picked, setPicked] = useState(null); // { file, url, naturalAspect }
   const [cropping, setCropping] = useState(false);
-  const [recrop, setRecrop] = useState(null); // { naturalAspect } — recorte da foto já enviada
+  const [recrop, setRecrop] = useState(null); // { naturalAspect }: recorte da foto já enviada
   const inputRef = useRef(null);
 
   async function pick(file) {
@@ -47,8 +44,7 @@ export default function ImageCropUpload({ token, value, onChange }) {
     }
   }
 
-  // A foto recortada sobe como uma nova; a antiga é apagada pelo servidor quando
-  // o item é salvo com a nova (server/src/lib/covers.js).
+  // A recortada sobe como nova; o servidor apaga a antiga ao salvar (lib/covers.js).
   async function startRecrop() {
     setError("");
     try {
