@@ -1,7 +1,6 @@
-import Reveal from "./Reveal";
 import SocialLinks from "./SocialLinks";
 import { T } from "./I18n";
-import { Spot, Counter } from "./Fx";
+import { Counter } from "./Fx";
 import { tx } from "@/lib/siteText";
 
 function yearsSince(date) {
@@ -68,58 +67,50 @@ export default function About({ texts, socialLinks = [], githubRepoCount, fallba
   ];
 
   return (
-    <section id="sobre" className="scroll-mt-2 px-6 py-24">
-      <div className="mx-auto max-w-3xl text-center">
-        <Reveal>
-          <h2 className="section-title mb-10 text-4xl font-bold">
-            <T pt="Sobre Mim" en="About Me" />
-          </h2>
-        </Reveal>
+    <section id="sobre" className="section">
+      <div className="wrap text-center">
+        <h2 className="title">
+          <T pt="Sobre Mim" en="About Me" />
+        </h2>
+        <p className="mt-5 text-xl font-semibold leading-tight tracking-[-0.02em] md:mt-8 md:text-2xl"><T pt={name.pt} en={name.en || name.pt} /></p>
+        <p className="mt-1 text-base text-muted text-balance md:text-lg">
+          <T pt={roleTagline.pt} en={roleTagline.en} />
+        </p>
 
-        <Reveal delay={0.1}>
-          <Spot className="border border-white/5 bg-surface/60 p-8 text-left sm:p-10">
-            <p className="mb-1 text-xl font-medium">{name.pt}</p>
-            <p className="mb-6 text-base text-accent-2">
-              <T pt={roleTagline.pt} en={roleTagline.en} />
-            </p>
-            <ul className="space-y-4 border-t border-white/5 pt-6">
-              {bulletsPt.map((line, i) => (
-                <li key={i} className="flex items-start gap-3 text-base leading-relaxed text-muted">
-                  <i className={`${bulletIcons[i % bulletIcons.length]} mt-1 shrink-0 text-accent-2`} aria-hidden />
-                  <T pt={line} en={bulletsEn[i] ?? line} />
-                </li>
-              ))}
-            </ul>
-          </Spot>
-        </Reveal>
+        <ul className="cards mx-auto mt-6 max-w-5xl [--gx:3rem] [--gy:1.25rem] md:mt-9 md:[--n:2]">
+          {bulletsPt.map((line, i) => (
+            <li key={i} className="text-base leading-relaxed text-foreground/85 text-balance md:text-lg md:leading-relaxed">
+              <span className="mb-1 block text-lg text-muted" aria-hidden>
+                <i className={bulletIcons[i % bulletIcons.length]} />
+              </span>
+              <T pt={line} en={bulletsEn[i] ?? line} />
+            </li>
+          ))}
+        </ul>
 
-        <div className="mt-6 grid grid-cols-3 gap-3 sm:gap-4">
-          {stats.map(({ value, suffix = "", pt, en, href, external }, i) => (
-            <Reveal key={pt} delay={0.15 + i * 0.08}>
-              <Spot
-                as="a"
-                href={href}
-                target={external ? "_blank" : undefined}
-                rel={external ? "noopener noreferrer" : undefined}
-                className="group block h-full border border-white/5 bg-surface/50 px-3 py-5 transition-colors hover:border-accent/40"
-              >
-                <p className="text-3xl font-bold text-accent-2 sm:text-4xl">
-                  <Counter to={value} suffix={suffix} />
-                </p>
-                <p className="mt-1 text-xs leading-snug text-muted sm:text-sm group-hover:text-foreground">
-                  <T pt={pt} en={en} />
-                </p>
-              </Spot>
-            </Reveal>
+        <div className="mx-auto mt-8 grid max-w-4xl grid-cols-3 gap-3 md:mt-12 md:gap-8">
+          {stats.map(({ value, suffix = "", pt, en, href, external }) => (
+            <a
+              key={pt}
+              href={href}
+              target={external ? "_blank" : undefined}
+              rel={external ? "noopener noreferrer" : undefined}
+              className="group block"
+            >
+              <span className="block text-4xl font-semibold leading-none tracking-[-0.05em] text-tint transition-colors duration-300 group-hover:text-foreground md:text-6xl">
+                <Counter to={value} suffix={suffix} />
+              </span>
+              <span className="link mt-1.5 inline-block text-[0.95rem] leading-snug text-foreground md:mt-2.5 md:text-lg">
+                <T pt={pt} en={en} />
+              </span>
+            </a>
           ))}
         </div>
 
-        <Reveal delay={0.2} className="mt-10">
-          <h3 className="eyebrow mb-4">
-            <T pt={contactsHeading.pt} en={contactsHeading.en} />
-          </h3>
-          <SocialLinks items={socialLinks} />
-        </Reveal>
+        <h3 className="mb-3 mt-8 text-base text-muted md:mt-12">
+          <T pt={contactsHeading.pt} en={contactsHeading.en} />
+        </h3>
+        <SocialLinks items={socialLinks} className="justify-center" />
       </div>
     </section>
   );

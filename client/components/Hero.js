@@ -1,37 +1,45 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
-import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import { useEffect, useRef } from "react";
+import { useReducedMotion } from "framer-motion";
 import Image from "next/image";
-import { T } from "./I18n";
-import { Magnetic } from "./Fx";
+import { T, useLang } from "./I18n";
+import { Cover } from "./ProjectsGrid";
+import SocialLinks from "./SocialLinks";
 import { tx } from "@/lib/siteText";
+import { moon } from "@/lib/sky/astro";
+import { sky } from "@/lib/sky/store";
 
-// Cada letra é um alvo: entra escalonada e reage ao passar o mouse.
-function Letters({ text, from = 0, className = "" }) {
+const BLUR = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCAAKAAoDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwBuoXUWo6dOFnll+wxk8P8ALuIJx1wfr+Fc2l9OY1LA5wM/uV/xpp/5Ash7mYg+/X/AflVdCdi8noKcaaSH7ezvY//Z";
+
+
+function Letters({ text, from = 0, tinted = false }) {
+  const words = text.split(" ");
   let i = from;
-  return text.split(" ").map((word, w) => (
+  return words.map((word, w) => (
     <span key={w} className="inline-block whitespace-nowrap">
-      {[...word].map((ch) => (
-        <span
-          key={i}
-          className={`rise inline-block transition-transform duration-300 hover:-translate-y-1.5 ${className}`}
-          style={{ animationDelay: `${0.15 + i++ * 0.03}s` }}
-        >
-          {ch}
-        </span>
-      ))}
-      {w < text.split(" ").length - 1 && <span className="inline-block w-[0.28em]" />}
+      {[...word].map((ch) => {
+        const k = i++;
+        return (
+          <span key={k} className="ltr" data-ch={ch} style={{ "--i": k, color: tinted ? "var(--accent-2)" : undefined }}>
+            <span>{ch}</span>
+          </span>
+        );
+      })}
+      {w < words.length - 1 && <span className="inline-block w-[0.24em]" />}
     </span>
   ));
 }
 
-export default function Hero({ texts }) {
-  const [n, setN] = useState(0);
-  const avatar = useRef(null);
+export default function Hero({ texts, projects = [], press, socialLinks = [] }) {
+  const root = useRef(null);
+  const disc = useRef(null);
   const reduced = useReducedMotion();
+  const { lang } = useLang();
 
-  const nameLine1 = tx(texts, "hero.nameLine1", "João Augusto");
-  const nameLine2 = tx(texts, "hero.nameLine2", "de Freitas");
+  const name1 = tx(texts, "hero.nameLine1", "João Augusto");
+  const name2 = tx(texts, "hero.nameLine2", "de Freitas");
+  const nameLine1 = name1[lang] || name1.pt;
+  const nameLine2 = name2[lang] || name2.pt;
   const tagline = tx(
     texts,
     "hero.tagline",
@@ -39,138 +47,152 @@ export default function Hero({ texts }) {
     "Software Developer based in São João da Boa Vista, Brazil",
   );
   const buildingWith = tx(texts, "hero.buildingWith", "construindo com", "building with");
-  const stackText = tx(texts, "hero.stack", "Flutter, Dart, Node.js, NestJS, Next.js, React, PostgreSQL, Supabase, ESP32");
+  const stackText = tx(texts, "hero.stack", "React, Next.js, TypeScript, Node.js, PostgreSQL, Docker, Flutter e mais", "React, Next.js, TypeScript, Node.js, PostgreSQL, Docker, Flutter and more");
+  const highlight = tx(texts, "hero.highlight", "1º lugar no HackLab FNESP 2026", "1st place at HackLab FNESP 2026");
   const ctaProjects = tx(texts, "hero.ctaProjects", "Ver Projetos", "View Projects");
   const ctaContact = tx(texts, "hero.ctaContact", "Vamos Conversar", "Let's Talk");
-  const STACK = stackText.pt.split(",").map((s) => s.trim()).filter(Boolean);
+  // Só no cliente: a página é cacheada e a Lua do servidor estaria velha.
+  useEffect(() => {
+    const paint = () => {
+      const m = moon(sky.now());
+      disc.current?.style.setProperty("--lit", m.lit.toFixed(3));
+      disc.current?.style.setProperty("--side", m.side);
+    };
+    paint();
+    return sky.subscribe(paint);
+  }, []);
 
+  // O nome engrossa perto do ponteiro (ou do dedo) e relaxa atrás dele.
   useEffect(() => {
     if (reduced) return;
-    const id = setInterval(() => setN((v) => v + 1), 2200);
-    return () => clearInterval(id);
-  }, [reduced]);
-
-  // Inclina o retrato seguindo o ponteiro pela seção inteira (só no desktop).
-  function tilt(e) {
-    if (reduced || e.pointerType !== "mouse" || !avatar.current) return;
-    const x = (e.clientX / innerWidth - 0.5) * 18;
-    const y = (e.clientY / innerHeight - 0.5) * 14;
-    avatar.current.style.transform = `perspective(700px) rotateY(${x}deg) rotateX(${-y}deg)`;
-  }
+    const el = root.current;
+    const glyphs = [...el.querySelectorAll(".ltr > span")].map((g) => ({ g, w: 700 }));
+    const p = { x: -9999, y: -9999 };
+    let raf = 0;
+    const step = () => {
+      let moving = false;
+      const reach = glyphs[0].g.offsetHeight * 1.1;
+      for (const l of glyphs) {
+        const r = l.g.parentNode.getBoundingClientRect();
+        const d = Math.hypot(p.x - r.left - r.width / 2, p.y - r.top - r.height / 2);
+        const goal = p.x < -999 ? 700 : 700 - 420 * Math.exp(-((d / reach) ** 2));
+        l.w += (goal - l.w) * 0.16;
+        if (Math.abs(goal - l.w) > 0.5) moving = true;
+        l.g.style.setProperty("--w", Math.round(l.w));
+      }
+      raf = moving ? requestAnimationFrame(step) : 0;
+    };
+    const kick = () => { raf ||= requestAnimationFrame(step); };
+    const move = (e) => {
+      p.x = e.clientX;
+      p.y = e.clientY;
+      kick();
+      if (e.pointerType === "mouse" && disc.current) {
+        const x = (e.clientX / innerWidth - 0.5) * 12;
+        const y = (e.clientY / innerHeight - 0.5) * 10;
+        disc.current.style.transform = `perspective(900px) rotateY(${x}deg) rotateX(${-y}deg)`;
+      }
+    };
+    const leave = () => {
+      p.x = p.y = -9999;
+      if (disc.current) disc.current.style.transform = "";
+      kick();
+    };
+    el.addEventListener("pointermove", move, { passive: true });
+    el.addEventListener("pointerleave", leave);
+    el.addEventListener("pointercancel", leave);
+    return () => {
+      cancelAnimationFrame(raf);
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerleave", leave);
+      el.removeEventListener("pointercancel", leave);
+    };
+  }, [reduced, nameLine1, nameLine2]);
 
   return (
-    <section
-      id="top"
-      onPointerMove={tilt}
-      onPointerLeave={() => avatar.current && (avatar.current.style.transform = "")}
-      className="relative overflow-hidden px-6 pt-20 pb-24 text-center sm:pt-24"
-    >
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 -z-10 opacity-70"
-        style={{
-          background: "radial-gradient(650px circle at 50% 0%, var(--accent-dim) 0%, transparent 60%)",
-        }}
-      />
-
-      <div className="relative mx-auto mb-7 mt-4 h-[150px] w-[150px]">
-        <div
-          ref={avatar}
-          className="relative h-full w-full transition-transform duration-500 ease-out will-change-transform"
-        >
-          <motion.div
-            className="absolute -inset-1 rounded-full"
-            style={{
-              background: "conic-gradient(from 0deg, var(--accent), #c79be0, #6c3483, var(--accent))",
-            }}
-            animate={reduced ? {} : { rotate: 360 }}
-            transition={{ duration: 6, repeat: Infinity, ease: "linear" }}
-          />
-          <div
-            className="absolute -inset-4 rounded-full bg-accent opacity-40 blur-2xl"
-            style={{ animation: reduced ? "none" : "floaty 4s ease-in-out infinite" }}
-          />
-          <Image
-            src="/images/me.jpg"
-            alt={`${nameLine1.pt} ${nameLine2.pt}, ${tagline.pt}`}
-            fill
-            sizes="150px"
-            priority
-            placeholder="blur"
-            blurDataURL="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCAAKAAoDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwBuoXUWo6dOFnll+wxk8P8ALuIJx1wfr+Fc2l9OY1LA5wM/uV/xpp/5Ash7mYg+/X/AflVdCdi8noKcaaSH7ezvY//Z"
-            className="relative rounded-full border-4 border-background object-cover"
-          />
-        </div>
+    <section ref={root} id="top" className="hero wrap">
+      <div ref={disc} className="moon">
+        <Image
+          src="/images/me.jpg"
+          alt={`${nameLine1} ${nameLine2}, ${tagline[lang]}`}
+          fill
+          sizes="12rem"
+          priority
+          placeholder="blur"
+          blurDataURL={BLUR}
+          className="rounded-full object-cover"
+        />
       </div>
 
-      {/* O <Letters> quebra o nome em um <span> por caractere e separa as palavras
-          com um span vazio — no HTML não sobra NENHUM espaço, então o Google lia
-          "JoãoAugustodeFreitas" e o h1 (o sinal on-page mais forte pra busca por
-          nome) não continha o nome. O nome real vai num sr-only, e as letras
-          decorativas ficam aria-hidden pra leitor de tela não ler duas vezes. */}
-      <h1 className="mb-5 text-[2.6rem] font-bold leading-[1.05] tracking-tight sm:text-7xl">
+      {/* O <Letters> quebra o nome em um <span> por caractere — no HTML não sobra
+          NENHUM espaço, então o Google lia "JoãoAugustodeFreitas" e o h1 (o sinal
+          on-page mais forte pra busca por nome) não continha o nome. O nome real vai
+          num sr-only, e as letras decorativas ficam aria-hidden pra leitor de tela
+          não ler duas vezes. */}
+      <h1 className="hero-name">
         <span className="sr-only">
-          {nameLine1.pt} {nameLine2.pt} — {tagline.pt}
+          {nameLine1} {nameLine2} — {tagline[lang]}
         </span>
         <span aria-hidden>
-          <Letters text={nameLine1.pt} />
-          <br />
-          <span className="gradient-text">
-            <Letters text={nameLine2.pt} from={nameLine1.pt.length} />
-          </span>
+          <Letters text={nameLine1} />
+          <br className="md:hidden" />
+          <span className="hidden w-[0.24em] md:inline-block" />
+          <Letters text={nameLine2} from={nameLine1.length} tinted />
         </span>
       </h1>
 
-      <p className="rise mx-auto mb-3 max-w-2xl text-lg text-muted sm:text-xl" style={{ animationDelay: "0.5s" }}>
+      <p className="mt-3 text-lg leading-snug text-foreground text-balance md:mt-4 md:text-2xl">
         <T pt={tagline.pt} en={tagline.en} />
       </p>
-
-      <p
-        className="rise mb-9 flex items-center justify-center gap-2 text-base text-muted"
-        style={{ animationDelay: "0.58s" }}
-      >
-        <T pt={buildingWith.pt} en={buildingWith.en} />
-        <span className="relative inline-flex h-6 min-w-[7.5rem] justify-start overflow-hidden text-left">
-          <AnimatePresence mode="popLayout" initial={false}>
-            <motion.span
-              key={n}
-              initial={{ y: 18, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: -18, opacity: 0 }}
-              transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-              className="absolute font-mono font-medium text-accent-2"
-            >
-              {STACK[n % STACK.length]}
-            </motion.span>
-          </AnimatePresence>
+      <p className="mt-1.5 max-w-3xl text-[0.95rem] leading-snug text-muted text-balance md:mt-2.5 md:text-lg">
+        <T pt={buildingWith.pt} en={buildingWith.en} />{" "}
+        <span className="text-tint">
+          <T pt={stackText.pt} en={stackText.en} />
         </span>
       </p>
 
-      <div className="rise flex flex-wrap justify-center gap-4" style={{ animationDelay: "0.66s" }}>
-        <Magnetic>
-          <a href="#projetos" className="btn btn-primary sheen">
-            <T pt={ctaProjects.pt} en={ctaProjects.en} />
-            <i className="fa-solid fa-arrow-down text-xs" aria-hidden />
-          </a>
-        </Magnetic>
-        <Magnetic>
-          <a href="#contato" className="btn btn-ghost">
-            <T pt={ctaContact.pt} en={ctaContact.en} />
-          </a>
-        </Magnetic>
+      {/* A conquista leva pra matéria. Deixar o texto vazio no painel esconde a linha. */}
+      {highlight[lang] && (
+        <p className="mt-2 text-base font-medium text-foreground md:mt-3 md:text-xl">
+          <i className="fa-solid fa-trophy mr-2.5 text-[0.85em] text-horizon" aria-hidden />
+          {press ? (
+            <a href="#midia" className="link">
+              <T pt={highlight.pt} en={highlight.en} />
+            </a>
+          ) : (
+            <T pt={highlight.pt} en={highlight.en} />
+          )}
+        </p>
+      )}
+
+      <div className="mt-4 flex w-full justify-center gap-3 max-md:*:flex-1 md:mt-5">
+        <a href="#projetos" className="btn btn-primary whitespace-nowrap max-md:px-4">
+          <T pt={ctaProjects.pt} en={ctaProjects.en} />
+        </a>
+        <a href="#contato" className="btn btn-ghost whitespace-nowrap max-md:px-4">
+          <T pt={ctaContact.pt} en={ctaContact.en} />
+        </a>
       </div>
 
-      <a
-        href="#sobre"
-        aria-label="Rolar para a próxima seção"
-        className="rise mx-auto mt-14 hidden h-10 w-6 items-start justify-center rounded-full border border-white/15 p-1.5 sm:flex"
-        style={{ animationDelay: "0.8s" }}
-      >
-        <span
-          className="h-2 w-1 rounded-full bg-accent-2"
-          style={{ animation: reduced ? "none" : "floaty 1.8s ease-in-out infinite" }}
-        />
-      </a>
+      <SocialLinks items={socialLinks} className="mt-3 justify-center md:mt-4 [&>a]:h-11 [&>a]:w-11" />
+
+      {/* Trabalho de verdade antes de qualquer rolagem: quem abre vê o que foi feito. */}
+      {projects.length > 0 && (
+        <ul className="hero-work cards mt-4 w-full [--gx:0.75rem] [--gy:0.9rem] [--n:2] md:mt-[clamp(1rem,3svh,2.25rem)] md:[--gx:1.5rem] md:[--n:4]">
+          {projects.map((p) => (
+            <li key={p.id} data-project>
+              <button
+                type="button"
+                onClick={(e) => window.dispatchEvent(new CustomEvent("open-project", { detail: { id: p.id, el: e.currentTarget } }))}
+                className="group block w-full text-center transition-transform duration-150 active:scale-[0.98]"
+              >
+                <Cover p={p} eager sizes="(max-width: 767px) 50vw, 25vw" className="rounded-xl" />
+                <span className="mt-1.5 block truncate text-[0.95rem] font-medium md:mt-2.5 md:text-lg">{p.title}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

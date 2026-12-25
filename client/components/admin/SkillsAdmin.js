@@ -12,7 +12,7 @@ import { skillCats } from "@/lib/skillCats";
 const empty = { type: "tech", name: "", icon: "fa-brands fa-flutter", cat: "mobile", pt: "", en: "" };
 
 const field =
-  "w-full rounded-xl border border-white/10 bg-background px-3 py-2 outline-none transition-all duration-300 focus:border-accent focus:shadow-[0_0_0_4px_rgba(155,89,182,0.13)]";
+  "w-full rounded-xl border border-white/10 bg-background px-3 py-2 outline-none transition-all duration-300 focus:border-accent focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--accent-2)_13%,transparent)]";
 
 const cats = skillCats.slice(1); // sem "Tudo" — é só um filtro de exibição, não uma categoria real
 
@@ -182,7 +182,7 @@ export default function SkillsAdmin({ token }) {
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:gap-8">
       <Spot
         as="form"
         onSubmit={handleSubmit}

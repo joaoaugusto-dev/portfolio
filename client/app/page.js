@@ -9,7 +9,7 @@ import Courses from "@/components/Courses";
 import News from "@/components/News";
 import Contact from "@/components/Contact";
 import Footer from "@/components/Footer";
-import { getHome, getGithubStats } from "@/lib/api";
+import { getHome, getGithubStats, getGithubCalendar } from "@/lib/api";
 
 // Duas camadas de cache, as duas com 60s e as duas invalidadas juntas quando o
 // admin salva (lib/actions.js): esta, do HTML da página, e a dos fetch em
@@ -25,13 +25,14 @@ export const revalidate = 60;
 const DEFAULT_ORDER = ["about", "gallery", "skills", "projects", "news", "journey", "courses", "contact"];
 
 export default async function Home() {
-  // Duas chamadas, não nove: getHome() traz as 8 listas da API numa requisição só
+  // Uma chamada pro conteúdo, não oito: getHome() traz as 8 listas da API numa requisição só
   // (ver server/src/routes/home.js). Cada uma dessas 8 antes pagava DNS + TLS
   // por conta própria, 0,45s a 1,7s cada — e esse render é
   // bloqueante pra quem cai num cache expirado, e pro admin logo depois de salvar.
-  const [home, github] = await Promise.all([
+  const [home, github, calendar] = await Promise.all([
     getHome().catch(() => ({})),
     getGithubStats().catch(() => null),
+    getGithubCalendar().catch(() => null),
   ]);
 
   const {
@@ -78,7 +79,7 @@ export default async function Home() {
     skills: <Skills key="skills" tech={tech} soft={soft} />,
     projects: <ProjectsGrid key="projects" projects={projects} />,
     news: <News key="news" items={news} />,
-    journey: <Timeline key="journey" items={journey} />,
+    journey: <Timeline key="journey" items={journey} calendar={calendar} />,
     courses: <Courses key="courses" courses={courses} />,
     contact: <Contact key="contact" texts={texts} socialLinks={socialLinks} />,
   };
@@ -90,14 +91,19 @@ export default async function Home() {
         .map((s) => s.key)
     : DEFAULT_ORDER;
 
+  // Primeira tela: os quatro primeiros destaques do painel (ou os quatro primeiros projetos).
+  const byOrder = [...projects].sort((a, b) => a.order - b.order);
+  const stars = byOrder.filter((p) => p.featured);
+  const top = (stars.length ? stars : byOrder).slice(0, 4);
+
   return (
     <>
       <Nav texts={texts} order={order} />
       <main>
-        <Hero texts={texts} />
+        <Hero texts={texts} projects={order.includes("projects") ? top : []} socialLinks={socialLinks} press={news.length > 0 && order.includes("news")} />
         {order.map((key) => sectionEls[key]).filter(Boolean)}
       </main>
-      <Footer texts={texts} />
+      <Footer texts={texts} game={projects.find((p) => /capiv.*abduz/i.test(p.title))} />
     </>
   );
 }

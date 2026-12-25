@@ -1,22 +1,29 @@
 @import "tailwindcss";
 
 :root {
-  --background: #0e0b16;
-  --surface: #17131f;
-  --surface-2: #1f1930;
-  --foreground: #f3f0f9;
-  --muted: #a99bc2;
-  --accent: #9b59b6;
-  --accent-2: #c79be0;
-  --accent-dim: #2c2c54;
-  --accent-deep: #6c3483;
+  /* Crepúsculo de São João da Boa Vista: chão quase preto, sem tinta roxa, e texto cor de osso.
+     --accent é ação e seleção; --accent-2, link e nome;
+     --tint, informação em destaque: o roxo de --accent no tom mais escuro que ainda se lê; --horizon, conquista e "agora".
+     Sem degradê nem brilho entre eles fora do rodapé. */
+  --background: #121113;
+  --surface: #1a181b;
+  --surface-2: #262327;
+  --foreground: #f1eeea;
+  --muted: #aaa4a6;
+  --accent: #86398c;
+  --accent-2: #cf9fd6;
+  --tint: #b466bc;
+  --horizon: #eda56d;
 
-  /* Posição do ponteiro em % da viewport. Escrita uma vez por frame pelo <Fx/>,
-     lida por vários gradientes — nenhum componente re-renderiza por isso. */
-  --mx: 50%;
-  --my: 25%;
+  /* Amanhecer: só existe no rodapé, atrás da Serra. */
+  --dawn-1: #452348;
+  --dawn-2: #9c4a66;
+  --dawn-3: #eda56d;
+  --ridge: #0c0b0c;
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 @theme inline {
@@ -27,8 +34,8 @@
   --color-muted: var(--muted);
   --color-accent: var(--accent);
   --color-accent-2: var(--accent-2);
-  --color-accent-dim: var(--accent-dim);
-  --color-accent-deep: var(--accent-deep);
+  --color-horizon: var(--horizon);
+  --color-tint: var(--tint);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -37,9 +44,18 @@ html {
   /* Tudo em rem escala junto. No celular desce um pouco pra caber mais conteúdo. */
   font-size: clamp(16px, 4vw, 17.5px);
   scroll-behavior: smooth;
+  scroll-padding-top: 1.75rem; /* o título da seção não para embaixo do cabeçalho */
   /* Compensar a nav é trabalho do scroll-mt-* de cada seção (Hero.js etc.) — um valor aqui
      também vira "piso" do offset e ganha do scroll-mt menor, prendendo o salto longe demais. */
-  scrollbar-color: var(--accent) var(--surface);
+  scrollbar-color: var(--muted) var(--surface);
+  scrollbar-gutter: stable;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Janela aberta trava a rolagem da página atrás dela. */
+html:has(dialog[open]) {
+  overflow: hidden;
 }
 
 body {
@@ -59,6 +75,13 @@ select,
 summary,
 label {
   cursor: pointer;
+  touch-action: manipulation;
+}
+
+button,
+summary {
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 /* Scrollbar no tom do site (Chrome/Safari; Firefox usa o scrollbar-color acima) */
@@ -72,13 +95,13 @@ label {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: linear-gradient(var(--accent), var(--accent-deep));
+  background: color-mix(in srgb, var(--muted) 55%, var(--surface));
   border: 2px solid var(--surface);
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(var(--accent-2), var(--accent));
+  background: var(--muted);
 }
 
 ::-webkit-scrollbar-corner {
@@ -102,24 +125,23 @@ label {
   inset: 0;
   z-index: -3;
   pointer-events: none;
-  background:
-    radial-gradient(40rem 40rem at 15% 8%, rgba(155, 89, 182, 0.18), transparent 60%),
-    radial-gradient(35rem 35rem at 85% 35%, rgba(110, 60, 150, 0.16), transparent 60%),
-    radial-gradient(45rem 45rem at 50% 100%, rgba(44, 44, 84, 0.4), transparent 60%),
-    var(--background);
+  background: var(--background);
 }
 
-/* Luz que segue o ponteiro pelo site inteiro. Só pinta, não reflui. */
-.ambient::after {
-  content: "";
-  position: absolute;
+/* O céu fica pleno no topo e no rodapé; no meio recua pra não brigar com a leitura. */
+.sky {
+  position: fixed;
   inset: 0;
-  background: radial-gradient(
-    28rem 28rem at var(--mx) var(--my),
-    rgba(155, 89, 182, 0.13),
-    transparent 65%
-  );
-  transition: opacity 0.4s;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0.4;
+  transition: opacity 0.9s ease;
+}
+
+.sky[data-full="true"] {
+  opacity: 1;
 }
 
 /* Granulado de filme: tira o "liso demais" dos degradês. */
@@ -136,34 +158,6 @@ label {
    `px-4` ou `rounded-3xl` do Tailwind ainda vence quando o componente precisar
    fugir do padrão (utilities vem depois de components na cascata do v4). */
 @layer components {
-  .gradient-text {
-    background: linear-gradient(90deg, #b07cc6, var(--accent), #8e44ad, #b07cc6);
-    background-size: 200% auto;
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    animation: gradientFlow 8s ease infinite;
-  }
-
-  /* Título de seção com um risco de luz embaixo. */
-  .section-title {
-    position: relative;
-    width: fit-content;
-    margin-inline: auto;
-  }
-
-  .section-title::after {
-    content: "";
-    position: absolute;
-    left: 50%;
-    bottom: -0.55rem;
-    translate: -50% 0;
-    width: 3.5rem;
-    height: 2px;
-    border-radius: 999px;
-    background: linear-gradient(90deg, transparent, var(--accent), transparent);
-  }
-
   .eyebrow {
     font-family: var(--font-mono), monospace;
     font-size: 0.72rem;
@@ -204,7 +198,7 @@ label {
     z-index: -1;
     background: radial-gradient(
       12rem 12rem at var(--px, 50%) var(--py, 50%),
-      rgba(199, 155, 224, 0.16),
+      color-mix(in srgb, var(--foreground) 7%, transparent),
       transparent 70%
     );
   }
@@ -214,7 +208,7 @@ label {
     padding: 1px;
     background: radial-gradient(
       10rem 10rem at var(--px, 50%) var(--py, 50%),
-      var(--accent-2),
+      color-mix(in srgb, var(--foreground) 45%, transparent),
       transparent 65%
     );
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
@@ -256,9 +250,9 @@ label {
   }
 
   .btn-primary {
-    background: linear-gradient(135deg, var(--accent), var(--accent-deep));
+    background: var(--accent);
     color: #fff;
-    box-shadow: 0 10px 30px -10px rgba(155, 89, 182, 0.75);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
   }
 
   .btn-ghost {
@@ -270,9 +264,59 @@ label {
     transform: scale(0.97);
   }
 
+  .wrap {
+    width: 100%;
+    max-width: 90rem;
+    margin-inline: auto;
+    padding-inline: clamp(1.25rem, 4.2vw, 4rem);
+  }
+
+  .section {
+    padding-block: clamp(2.5rem, 6vw, 5.5rem);
+  }
+
+  .title {
+    font-size: clamp(1.8rem, 3.3vw, 3rem);
+    font-weight: 650;
+    line-height: 1.02;
+    letter-spacing: -0.04em;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  /* Cabeçalho de seção: título e, embaixo dele, filtro. Tudo no eixo da página. */
+  .head {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.1rem;
+    margin-bottom: clamp(1.5rem, 3.4vw, 3rem);
+  }
+
+  /* Colunas iguais em que a última linha, quando sobra gente de menos, fica no
+     centro. Quantidade vem do painel: --n colunas, --gx e --gy de vão. */
+  .cards {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--gy, 2rem) var(--gx, 1.5rem);
+  }
+
+  .cards > * {
+    width: calc((100% - var(--gx, 1.5rem) * (var(--n, 1) - 1)) / var(--n, 1) - 0.02px);
+  }
+
+  /* Link de texto: o sublinhado cresce da esquerda no hover e fica no foco. */
+  .link {
+    background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+    transition: background-size 0.35s var(--ease-out), color 0.2s;
+    padding-bottom: 0.1em;
+  }
+
   /* Pílula de filtro/aba. O indicador que desliza é um <motion.span layoutId>. */
   .pill {
     position: relative;
+    isolation: isolate; /* sem isso o indicador (-z-10) some atrás do fundo da seção */
     padding: 0.4rem 1rem;
     border-radius: 999px;
     font-size: 0.82rem;
@@ -288,22 +332,6 @@ label {
   /* Entrada da home em CSS puro: pinta antes da hidratação (o LCP não espera JS). */
   .rise {
     animation: rise 0.75s var(--ease-out) both;
-  }
-
-  /* Faixa infinita. O conteúdo é duplicado no JSX pra emendar sem buraco. */
-  .marquee {
-    display: flex;
-    width: max-content;
-    animation: marquee var(--speed, 40s) linear infinite;
-  }
-
-  .marquee-mask {
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
-    mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
-  }
-
-  .marquee-hover:hover .marquee {
-    animation-play-state: paused;
   }
 
   /* Efeitos de ponteiro só onde existe ponteiro de verdade. No celular o card
@@ -327,20 +355,21 @@ label {
     }
 
     .btn-primary:hover {
-      box-shadow: 0 16px 40px -12px rgba(155, 89, 182, 0.95);
+      background: color-mix(in oklab, var(--accent), #fff 12%);
+    }
+
+    .link:hover,
+    :is(a, button):hover > .link,
+    :is(a, button):hover .link {
+      background-size: 100% 1px;
     }
 
     .btn-ghost:hover {
-      border-color: var(--accent);
-      color: var(--accent-2);
+      border-color: color-mix(in srgb, var(--foreground) 45%, transparent);
     }
   }
 
   @media (hover: none) {
-    .ambient::after {
-      opacity: 0;
-    }
-
     .glass {
       /* backdrop-filter em tela cheia é o efeito mais caro na GPU de celular. */
       backdrop-filter: none;
@@ -350,38 +379,14 @@ label {
   }
 }
 
-@keyframes gradientFlow {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
-
 @keyframes rise {
   from { opacity: 0; transform: translate3d(0, 1.2rem, 0); }
   to { opacity: 1; transform: none; }
 }
 
-@keyframes orbit {
-  to { transform: rotate(360deg); }
-}
-
-@keyframes orbitRev {
-  to { transform: rotate(-360deg); }
-}
-
-@keyframes floaty {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  50% { transform: translate3d(0, -0.5rem, 0); }
-}
-
 @keyframes pulseRing {
-  0% { transform: scale(0.9); opacity: 0.7; }
-  70%, 100% { transform: scale(1.9); opacity: 0; }
-}
-
-@keyframes marquee {
-  from { transform: translate3d(0, 0, 0); }
-  to { transform: translate3d(-50%, 0, 0); }
+  from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--horizon) 55%, transparent); }
+  70%, to { box-shadow: 0 0 0 0.7rem transparent; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -394,4 +399,423 @@ label {
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
   }
+}
+
+@layer components {
+/* Palavra maior que a coluna (vem do painel) quebra em vez de empurrar a página. */
+h2, h3, .starmap, #midia a { overflow-wrap: anywhere; }
+
+/* -------------------------------------------------------------------------- */
+/*  Hero                                                                       */
+/* -------------------------------------------------------------------------- */
+.hero {
+  --name: clamp(2.35rem, 4.7vw, 4.25rem);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding-block: 0.75rem 1.5rem;
+}
+
+.hero-name {
+  position: relative;
+  z-index: 1;
+  margin-top: 0.9rem;
+  font-size: var(--name);
+  line-height: 0.98;
+  letter-spacing: -0.05em;
+  font-weight: 700;
+}
+
+/* Cada letra reserva a largura do peso final; a que aparece flutua por cima.
+   Assim o peso muda (entrada e ponteiro) sem empurrar as vizinhas. */
+.ltr {
+  position: relative;
+  display: inline-block;
+}
+
+.ltr::before {
+  content: attr(data-ch);
+  visibility: hidden;
+}
+
+.ltr > span {
+  position: absolute;
+  inset: 0;
+  text-align: center;
+  white-space: nowrap;
+  font-weight: var(--w, 700);
+  animation: thicken 1.15s var(--ease-out) backwards;
+  animation-delay: calc(var(--i) * 34ms);
+}
+
+@keyframes thicken {
+  from { font-weight: 100; opacity: 0.35; }
+}
+
+/* Retrato = Lua. O disco aceso atrás dele desliza conforme a fase real de hoje. */
+.moon {
+  position: relative;
+  width: clamp(5.5rem, 13svh, 7rem);
+  aspect-ratio: 1;
+  flex: none;
+  transition: transform 0.5s var(--ease-out);
+}
+
+.moon::before,
+.moon::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  transform: translateX(calc(var(--side, 1) * (1 - var(--lit, 1)) * 5.5%));
+  transition: transform 1.6s var(--ease-in-out), opacity 1.6s;
+}
+
+.moon::before {
+  inset: -14%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--foreground) 26%, transparent) 62%, color-mix(in srgb, var(--foreground) 7%, transparent) 80%, transparent);
+  opacity: calc(0.25 + var(--lit, 1) * 0.6);
+}
+
+.moon::after {
+  inset: -4%;
+  background: linear-gradient(130deg, var(--foreground) 35%, #8f888a 85%);
+}
+
+.moon > * {
+  z-index: 1;
+}
+
+@media (min-width: 768px) {
+  .hero {
+    justify-content: center;
+    min-height: calc(100svh - 4.25rem);
+    padding-bottom: 4rem; /* lugar do aviso de rolagem */
+  }
+
+  .moon {
+    width: clamp(5.5rem, 15svh, 10rem);
+  }
+}
+
+.hero-work { max-width: 72rem; }
+
+/* Notebook baixo (1366x768) e celular pequeno: tudo encolhe um pouco pra as capas
+   aparecerem inteiras acima do aviso de rolagem. */
+@media (min-width: 1024px) and (max-height: 820px) {
+  .hero { --name: 3.25rem; padding-top: 0.25rem; }
+  .moon { width: 5rem; }
+  .hero-work { max-width: 54rem; }
+}
+
+@media (max-width: 767px) and (max-height: 720px) {
+  .hero { --name: 2.05rem; padding-top: 0.25rem; }
+  .hero .btn { padding-block: 0.6rem; }
+  .moon { width: 4.25rem; }
+}
+
+/* Aviso de que a página continua: o fim da tela escurece e chama pra baixo. */
+.cue {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 30;
+  display: flex;
+  justify-content: center;
+  padding: 3.5rem 1rem calc(0.6rem + env(safe-area-inset-bottom));
+  background: linear-gradient(to top, var(--background) 22%, transparent);
+  pointer-events: none;
+  transition: opacity 0.3s var(--ease-out), translate 0.3s var(--ease-out);
+}
+
+.cue[data-off="true"] {
+  opacity: 0;
+  translate: 0 1.5rem;
+}
+
+.cue button {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 2.75rem;
+  padding-inline: 1.4rem;
+  border-radius: 999px;
+  background: var(--surface-2);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 12px 30px rgba(0, 0, 0, 0.6);
+  font-weight: 500;
+}
+
+.cue[data-off="true"] button { pointer-events: none; }
+.cue i { animation: nudge 1.8s var(--ease-in-out) infinite; }
+
+@keyframes nudge {
+  50% { transform: translateY(0.35rem); }
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Janelas (<dialog> nativo: foco preso, Esc e botão voltar do Android)        */
+/* -------------------------------------------------------------------------- */
+.dlg {
+  margin: auto;
+  padding: 0;
+  border: 0;
+  max-width: none;
+  max-height: none;
+  color: var(--foreground);
+  background: transparent;
+  opacity: 0;
+  transform: translateY(1.5rem) scale(0.985);
+  transition: opacity 0.22s ease, transform 0.3s var(--ease-sheet), overlay 0.3s allow-discrete,
+    display 0.3s allow-discrete;
+}
+
+.dlg[open] {
+  opacity: 1;
+  transform: none;
+}
+
+.dlg::backdrop {
+  background: rgba(8, 7, 8, 0);
+  transition: background-color 0.3s ease, overlay 0.3s allow-discrete, display 0.3s allow-discrete;
+}
+
+.dlg[open]::backdrop {
+  background: rgba(8, 7, 8, 0.86);
+}
+
+@starting-style {
+  .dlg[open] {
+    opacity: 0;
+    transform: translateY(1.5rem) scale(0.985);
+  }
+
+  .dlg[open]::backdrop {
+    background: rgba(8, 7, 8, 0);
+  }
+}
+
+/* Folha: no celular as janelas sobem do pé da tela, onde está o polegar. */
+@media (max-width: 767px) {
+  .dlg-sheet {
+    margin: auto 0 0;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .dlg-sheet,
+  .dlg-sheet:not([open]) {
+    transform: translateY(100%);
+    opacity: 1;
+  }
+
+  .dlg-sheet[open] {
+    transform: translateY(var(--drag, 0));
+  }
+
+  .dlg-sheet[data-dragging] {
+    transition: none;
+  }
+
+  @starting-style {
+    .dlg-sheet[open] {
+      transform: translateY(100%);
+      opacity: 1;
+    }
+  }
+}
+
+[data-vt] .dlg,
+[data-vt] .dlg::backdrop {
+  transition: none;
+}
+
+/* Capa que cresce do card pra janela (View Transitions; sem suporte, só abre). */
+::view-transition-group(cover) {
+  animation-duration: 0.42s;
+  animation-timing-function: var(--ease-sheet);
+}
+
+::view-transition-old(cover),
+::view-transition-new(cover) {
+  height: 100%;
+  object-fit: cover;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.28s;
+}
+
+/* Trilho horizontal com a física de rolagem do próprio aparelho. */
+.rail {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.rail::-webkit-scrollbar {
+  display: none;
+}
+
+/* Trilho no celular, com a peça da vez no centro; colunas iguais no desktop. */
+.deck {
+  display: flex;
+  gap: 1.25rem;
+}
+
+@media (max-width: 767px) {
+  .deck {
+    margin-inline: calc(50% - 50vw);
+    padding-inline: 11vw;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .deck > * { flex: none; width: 78vw; scroll-snap-align: center; }
+}
+
+@media (min-width: 768px) {
+  .deck {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--gy, 2rem) var(--gx, 1.5rem);
+  }
+  .deck > * { width: calc((100% - var(--gx, 1.5rem) * (var(--n, 1) - 1)) / var(--n, 1) - 0.02px); }
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Mapa de habilidades: a grade anda em zigue-zague (→ depois ←), pra quem é   */
+/*  vizinho na lista continuar vizinho na tela em 3, 5 ou 7 colunas.            */
+/* -------------------------------------------------------------------------- */
+.starmap {
+  position: relative;
+  display: grid;
+  grid-auto-flow: dense;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.75rem 0.5rem;
+}
+
+/* Desalinho fixo por posição: céu, não planilha. */
+.starmap > :nth-child(5n + 1) { translate: 0 0.4rem; }
+.starmap > :nth-child(5n + 2) { translate: 0 -0.7rem; }
+.starmap > :nth-child(5n + 3) { translate: 0 0.9rem; }
+.starmap > :nth-child(5n + 4) { translate: 0 -0.2rem; }
+
+@media (max-width: 767px) {
+  .starmap > :nth-child(6n + 4) { grid-column: 3; }
+  .starmap > :nth-child(6n + 5) { grid-column: 2; }
+  .starmap > :nth-child(6n) { grid-column: 1; }
+}
+
+@media (min-width: 768px) {
+  .starmap { gap: 3.25rem 1rem; }
+  .starmap > :nth-child(5n + 1) { translate: 0 1rem; }
+  .starmap > :nth-child(5n + 2) { translate: 0 -1.6rem; }
+  .starmap > :nth-child(5n + 3) { translate: 0 1.9rem; }
+  .starmap > :nth-child(5n + 4) { translate: 0 -0.5rem; }
+}
+
+@media (min-width: 768px) and (max-width: 1279px) {
+  .starmap { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .starmap > :nth-child(10n + 6) { grid-column: 5; }
+  .starmap > :nth-child(10n + 7) { grid-column: 4; }
+  .starmap > :nth-child(10n + 8) { grid-column: 3; }
+  .starmap > :nth-child(10n + 9) { grid-column: 2; }
+  .starmap > :nth-child(10n) { grid-column: 1; }
+}
+
+@media (min-width: 1280px) {
+  .starmap { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .starmap > :nth-child(14n + 8) { grid-column: 7; }
+  .starmap > :nth-child(14n + 9) { grid-column: 6; }
+  .starmap > :nth-child(14n + 10) { grid-column: 5; }
+  .starmap > :nth-child(14n + 11) { grid-column: 4; }
+  .starmap > :nth-child(14n + 12) { grid-column: 3; }
+  .starmap > :nth-child(14n + 13) { grid-column: 2; }
+  .starmap > :nth-child(14n) { grid-column: 1; }
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Contribuições: uma coluna por semana. No celular o ano quebra em duas       */
+/*  metades empilhadas, pra o quadradinho continuar grande e nada rolar de lado.*/
+/* -------------------------------------------------------------------------- */
+.contrib {
+  --gap: clamp(2px, 0.28vw, 4px);
+  display: grid;
+  grid-template-columns: repeat(var(--half), minmax(0, 1fr));
+  gap: 1.9rem var(--gap);
+  padding-top: 1.6rem;
+}
+
+.contrib > li {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--gap);
+  transition: opacity 0.5s var(--ease-out), translate 0.5s var(--ease-out);
+  transition-delay: calc(var(--i) * 11ms);
+}
+
+.contrib[data-shown="false"] > li {
+  opacity: 0;
+  translate: 0 0.5rem;
+}
+
+.contrib [data-month] {
+  position: absolute;
+  bottom: calc(100% + 0.3rem);
+  left: 0;
+  font-size: 0.85rem;
+  line-height: 1;
+  color: var(--muted);
+}
+
+.tile {
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 22%;
+  background: var(--surface-2);
+}
+
+.tile[data-l="1"] { background: color-mix(in oklab, var(--accent) 52%, var(--surface)); }
+.tile[data-l="2"] { background: var(--accent); }
+.tile[data-l="3"] { background: color-mix(in oklab, var(--accent), var(--accent-2) 60%); }
+.tile[data-l="4"] { background: color-mix(in oklab, var(--accent-2), var(--foreground) 70%); }
+.tile[data-on="true"] { outline: 2px solid #fff; outline-offset: 1px; }
+
+@media (min-width: 768px) {
+  .contrib { grid-template-columns: repeat(var(--weeks), minmax(0, 1fr)); }
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Rodapé: amanhecer atrás da Serra                                           */
+/* -------------------------------------------------------------------------- */
+.dawn {
+  position: relative;
+  isolation: isolate;
+  height: clamp(22rem, 56svh, 36rem);
+  overflow: clip;
+}
+
+.dawn-glow {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: var(--glow, 0.7);
+  transition: opacity 1.2s ease;
+  background:
+    radial-gradient(58% 62% at var(--sun, 60%) 100%, color-mix(in srgb, var(--dawn-3) 78%, transparent), transparent 70%),
+    linear-gradient(to top, var(--dawn-2), color-mix(in srgb, var(--dawn-1) 78%, transparent) 38%, transparent 88%);
+}
+
+.ridge {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  height: clamp(11rem, 30svh, 17rem);
+}
 }

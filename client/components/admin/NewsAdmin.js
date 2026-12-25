@@ -8,7 +8,7 @@ import CoverUpload from "@/components/admin/CoverUpload";
 const empty = { titlePt: "", titleEn: "", outlet: "", url: "", image: "", date: "" };
 
 const field =
-  "w-full rounded-xl border border-white/10 bg-background px-3 py-2 outline-none transition-all duration-300 focus:border-accent focus:shadow-[0_0_0_4px_rgba(155,89,182,0.13)]";
+  "w-full rounded-xl border border-white/10 bg-background px-3 py-2 outline-none transition-all duration-300 focus:border-accent focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--accent-2)_13%,transparent)]";
 
 const STALE = "Salvo, mas não consegui atualizar a home — atualize a página do admin e tente de novo.";
 
@@ -84,7 +84,7 @@ export default function NewsAdmin({ token }) {
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:gap-8">
       <Spot
         as="form"
         onSubmit={handleSubmit}

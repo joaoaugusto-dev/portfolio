@@ -39,7 +39,7 @@ export default function AdminLogin() {
   }
 
   const field =
-    "w-full rounded-xl border border-white/10 bg-background px-4 py-3 outline-none transition-all duration-300 focus:border-accent focus:shadow-[0_0_0_4px_rgba(155,89,182,0.15)]";
+    "w-full rounded-xl border border-white/10 bg-background px-4 py-3 outline-none transition-all duration-300 focus:border-accent focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--accent-2)_15%,transparent)]";
 
   return (
     <main className="flex min-h-screen items-center justify-center px-6">
@@ -58,7 +58,7 @@ export default function AdminLogin() {
               </span>
               <h1 className="text-xl font-semibold">Área administrativa</h1>
               <p className="mt-1 text-sm text-muted">
-                JOÃO AUGUSTO<span className="gradient-text">.dev</span>
+                JOÃO AUGUSTO<span className="text-accent-2">.dev</span>
               </p>
             </div>
 

@@ -1,6 +1,8 @@
 "use client";
 import { createContext, useContext, useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { motion } from "framer-motion";
+import { transition } from "@/lib/transition";
 
 // ponytail: no dictionary file — <T pt="..." en="..." /> keeps both strings at the
 // point of use, so there are no keys to keep in sync. PT renders on the server
@@ -30,18 +32,11 @@ export function I18nProvider({ children }) {
     try { localStorage.setItem("lang", lang); } catch { }
   }, [lang]);
 
-  return (
-    <Ctx.Provider value={{ lang, setLang }}>
-      <motion.div
-        key={lang}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.4, ease: "easeOut" }}
-      >
-        {children}
-      </motion.div>
-    </Ctx.Provider>
-  );
+  // Troca a língua no lugar, com um crossfade do navegador: nada remonta, então a
+  // rolagem, os filtros e a entrada do topo não recomeçam.
+  const change = (l) => transition(() => flushSync(() => setLang(l)));
+
+  return <Ctx.Provider value={{ lang, setLang: change }}>{children}</Ctx.Provider>;
 }
 
 export const useLang = () => useContext(Ctx);
@@ -60,7 +55,7 @@ export function LangSwitch() {
           key={l}
           onClick={() => setLang(l)}
           aria-pressed={lang === l}
-          className={`relative z-10 px-2.5 py-1 transition-colors duration-200 ${lang === l ? "text-white" : "text-muted hover:text-accent-2"
+          className={`relative z-10 px-2.5 py-1 transition-colors after:absolute after:inset-x-0 after:-inset-y-3 duration-200 ${lang === l ? "text-white" : "text-muted hover:text-accent-2"
             }`}
         >
           {lang === l && (

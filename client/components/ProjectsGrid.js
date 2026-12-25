@@ -1,71 +1,128 @@
 "use client";
-import { useState, useMemo, useEffect } from "react";
-import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { motion } from "framer-motion";
 import Image from "next/image";
-import Reveal from "./Reveal";
+import Dialog, { useDialog } from "./Dialog";
+import Star from "./Star";
 import { T, useLang } from "./I18n";
-import { Spot } from "./Fx";
 import sanitizeHtml from "@/lib/sanitizeHtml";
+import { blocks, excerpt } from "@/lib/projectText";
+import { formatDay } from "@/lib/dates";
+import { transition } from "@/lib/transition";
 
 const sorts = [
   ["order", "Relevância", "Relevance"],
   ["date", "Recentes", "Newest"],
 ];
 
-function formatDate(value, lang) {
-  if (!value) return "";
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleDateString(lang === "en" ? "en-US" : "pt-BR", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
+const techOf = (p) => blocks(p.description)?.find((b) => /tecnologia|technolog|stack/i.test(b.label))?.html;
+// Link dentro do texto fica por cima do botão que cobre o card.
+const LINKS = "[&_a]:relative [&_a]:z-[2] [&_a]:break-words [&_a]:text-accent-2 [&_a]:underline [&_a]:underline-offset-4";
+
+function Html({ html, className }) {
+  return <div className={`${LINKS} ${className}`} dangerouslySetInnerHTML={{ __html: sanitizeHtml(html) }} />;
+}
+
+export function Cover({ p, sizes, className = "", eager }) {
+  return (
+    <span data-cover className={`relative block aspect-video overflow-hidden bg-surface-2 ${className}`}>
+      {p.imageUrl ? (
+        <Image
+          src={p.imageUrl}
+          alt=""
+          fill
+          sizes={sizes}
+          priority={eager}
+          className="object-cover transition-transform duration-700 ease-[var(--ease-out)] group-hover:scale-[1.035]"
+        />
+      ) : (
+        <span className="absolute inset-0 flex items-center justify-center text-accent">
+          <Star className="h-1/4" />
+        </span>
+      )}
+    </span>
+  );
 }
 
 export default function ProjectsGrid({ projects }) {
   const [sortBy, setSortBy] = useState("order");
-  const [selected, setSelected] = useState(null);
-  const reduced = useReducedMotion();
+  const [vt, setVt] = useState(false); // a capa da janela só leva o nome da transição durante ela
+  const dlg = useDialog();
+  const from = useRef(null);
   const { lang } = useLang();
 
-  useEffect(() => {
-    if (!selected) return;
-    const onKey = (e) => e.key === "Escape" && setSelected(null);
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [selected]);
-
-  const sorted = useMemo(() => {
+  const { featured, rest, all } = useMemo(() => {
     const list = [...projects];
-    if (sortBy === "date") list.sort((a, b) => new Date(b.projectDate) - new Date(a.projectDate));
+    if (sortBy === "date") list.sort((a, b) => String(b.projectDate).localeCompare(String(a.projectDate)));
     else list.sort((a, b) => a.order - b.order);
-    return list;
+    const featured = list.filter((p) => p.featured);
+    const rest = list.filter((p) => !p.featured);
+    return { featured, rest, all: [...featured, ...rest] };
   }, [projects, sortBy]);
 
+  // A capa clicada cresce até virar a capa da janela, e volta pro lugar ao fechar.
+  function open(p, e) {
+    const cover = e.currentTarget.closest("[data-project]")?.querySelector("[data-cover]");
+    from.current = cover;
+    if (cover) cover.style.viewTransitionName = "cover";
+    transition(() => {
+      if (cover) cover.style.viewTransitionName = "";
+      flushSync(() => { setVt(true); dlg.show(p); });
+    }).then(() => setVt(false));
+  }
+  function close() {
+    const cover = from.current;
+    const r = cover?.getBoundingClientRect();
+    const visible = r && r.bottom > 0 && r.top < innerHeight;
+    if (!visible || !matchMedia("(min-width: 768px)").matches) return dlg.hide();
+    flushSync(() => setVt(true));
+    transition(() => {
+      flushSync(() => { setVt(false); dlg.hide(); });
+      cover.style.viewTransitionName = "cover";
+    }).then(() => { cover.style.viewTransitionName = ""; });
+  }
+
+  // Os projetos da primeira tela (Hero) abrem a mesma janela daqui.
+  const openRef = useRef(null);
+  useEffect(() => { openRef.current = open; });
+  useEffect(() => {
+    const on = (e) => {
+      const proj = projects.find((x) => x.id === e.detail.id);
+      if (proj) openRef.current(proj, { currentTarget: e.detail.el });
+    };
+    window.addEventListener("open-project", on);
+    return () => window.removeEventListener("open-project", on);
+  }, [projects]);
+
+  const p = dlg.item;
+  const at = p ? all.findIndex((x) => x.id === p.id) : -1;
+  const step = (d) => {
+    from.current = null; // a capa de origem é de outro projeto agora
+    dlg.show(all[(at + d + all.length) % all.length]);
+  };
+
   return (
-    <section id="projetos" className="scroll-mt-2 px-6 py-24">
-      <div className="mx-auto max-w-6xl">
-        <Reveal>
-          <h2 className="section-title mb-10 text-4xl font-bold">
+    <section id="projetos" className="section">
+      <div className="wrap">
+        <div className="head">
+          <h2 className="title">
             <T pt="Meus Projetos" en="My Projects" />
           </h2>
-        </Reveal>
-
-        {sorted.length > 1 && (
-          <Reveal delay={0.05} className="mb-12 flex justify-center">
-            <div className="flex gap-1 rounded-full border border-white/10 bg-surface/60 p-1">
+          {all.length > 1 && (
+            <div className="flex gap-1 rounded-full bg-surface p-1 ring-1 ring-white/10">
               {sorts.map(([value, pt, en]) => (
                 <button
                   key={value}
                   onClick={() => setSortBy(value)}
                   data-on={sortBy === value}
-                  className="pill px-4 py-1.5"
+                  aria-pressed={sortBy === value}
+                  className="pill !px-5 !py-2.5 !text-[0.95rem]"
                 >
                   {sortBy === value && (
                     <motion.span
                       layoutId="sort-pill"
-                      className="absolute inset-0 -z-10 rounded-full bg-accent shadow-lg shadow-accent/30"
+                      className="absolute inset-0 -z-10 rounded-full bg-accent"
                       transition={{ type: "spring", stiffness: 400, damping: 34 }}
                     />
                   )}
@@ -73,92 +130,27 @@ export default function ProjectsGrid({ projects }) {
                 </button>
               ))}
             </div>
-          </Reveal>
-        )}
-
-        <div className="flex flex-wrap justify-center gap-6">
-          <AnimatePresence mode="popLayout">
-            {sorted.map((p, i) => (
-              <motion.div
-                key={p.id}
-                layout={!reduced}
-                initial={{ opacity: 0, y: 24 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.96 }}
-                viewport={{ once: true, margin: "-60px" }}
-                transition={{ duration: 0.5, delay: Math.min(i, 5) * 0.06, ease: [0.16, 1, 0.3, 1] }}
-                className="w-full sm:w-[calc(50%-0.75rem)] lg:w-[calc(33.333%-1rem)]"
-              >
-                <Spot
-                  as="div"
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => setSelected(p)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      setSelected(p);
-                    }
-                  }}
-                  className="group flex h-full flex-col overflow-hidden border border-white/5 bg-surface cursor-pointer"
-                >
-                  <div className="relative aspect-video overflow-hidden">
-                    {p.imageUrl && (
-                      <Image
-                        src={p.imageUrl}
-                        alt={p.title}
-                        fill
-                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                        className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.07]"
-                      />
-                    )}
-                    {/* Véu que abre no hover — a imagem "acende" ao passar o mouse. */}
-                    <span className="absolute inset-0 bg-gradient-to-t from-surface via-surface/20 to-transparent opacity-90 transition-opacity duration-500 group-hover:opacity-40" />
-                    {p.featured && (
-                      <span className="sheen absolute left-3 top-3 rounded-full bg-accent px-2.5 py-1 text-xs font-medium text-white shadow-lg shadow-accent/40">
-                        <i className="fa-solid fa-star mr-1 text-[0.65rem]" aria-hidden />
-                        <T pt="Destaque" en="Featured" />
-                      </span>
-                    )}
-                    <a
-                      href={p.link}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={(e) => e.stopPropagation()}
-                      aria-label="Visit project"
-                      className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-accent text-white shadow-lg shadow-accent/40 transition-transform hover:scale-110"
-                    >
-                      <i className="fa-solid fa-arrow-up-right-from-square text-xs" aria-hidden />
-                    </a>
-                  </div>
-
-                  <div className="flex flex-1 flex-col p-5">
-                    <h3 className="mb-1 text-lg font-semibold transition-colors group-hover:text-accent-2">
-                      {p.title}
-                    </h3>
-                    {p.projectDate && (
-                      <p className="mb-2 text-xs text-muted">{formatDate(p.projectDate, lang)}</p>
-                    )}
-                    <div
-                      className="line-clamp-4 flex-1 text-base text-muted [&_strong]:text-foreground/80"
-                      dangerouslySetInnerHTML={{ __html: sanitizeHtml(p.description) }}
-                    />
-                    <span className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-accent">
-                      <T pt="Ver mais" en="See more" />
-                      <i
-                        className="fa-solid fa-arrow-right text-xs transition-transform duration-300 group-hover:translate-x-1.5"
-                        aria-hidden
-                      />
-                    </span>
-                  </div>
-                </Spot>
-              </motion.div>
-            ))}
-          </AnimatePresence>
+          )}
         </div>
 
-        {!sorted.length && (
-          <p className="text-center text-muted">
+        {featured.length > 0 && (
+          <ul className="cards [--gx:1rem] [--gy:1.75rem] [--n:2] md:[--gx:2rem] md:[--gy:3rem] lg:[--n:3]">
+            {featured.map((proj) => (
+              <Card key={proj.id} p={proj} onOpen={(e) => open(proj, e)} lang={lang} />
+            ))}
+          </ul>
+        )}
+
+        {rest.length > 0 && (
+          <ul className={`cards [--gx:1rem] [--gy:1.75rem] [--n:2] md:[--gx:1.5rem] md:[--gy:2.25rem] md:[--n:4] ${featured.length ? "mt-7 md:mt-16" : ""}`}>
+            {rest.map((proj) => (
+              <Card key={proj.id} p={proj} small onOpen={(e) => open(proj, e)} lang={lang} />
+            ))}
+          </ul>
+        )}
+
+        {!all.length && (
+          <p className="text-center text-lg text-muted">
             <T
               pt="Os projetos estão fora do ar por um instante. Volte já já!"
               en="Projects are momentarily unavailable. Check back soon!"
@@ -167,79 +159,122 @@ export default function ProjectsGrid({ projects }) {
         )}
       </div>
 
-      <AnimatePresence>
-        {selected && (
-          <motion.div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.25 }}
-            onClick={() => setSelected(null)}
-          >
-            <motion.div
-              onClick={(e) => e.stopPropagation()}
-              style={{ transformOrigin: "center" }}
-              className="relative max-h-[90vh] w-full max-w-2xl overflow-hidden rounded-2xl border border-white/10 bg-surface"
-              initial={reduced ? { opacity: 0 } : { scaleY: 0.006, opacity: 1 }}
-              animate={reduced ? { opacity: 1 } : { scaleY: 1, opacity: 1 }}
-              exit={
-                reduced
-                  ? { opacity: 0 }
-                  : { scaleY: 0.006, opacity: 0, transition: { duration: 0.12, ease: "easeIn" } }
-              }
-              transition={
-                reduced
-                  ? { duration: 0.2 }
-                  : { type: "spring", stiffness: 700, damping: 22, mass: 0.7 }
-              }
-            >
-              <button
-                onClick={() => setSelected(null)}
-                aria-label="Fechar"
-                className="absolute right-3 top-3 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-black/40 text-white transition-colors hover:bg-black/60"
-              >
-                <i className="fa-solid fa-xmark" aria-hidden />
-              </button>
-
-              <div className="max-h-[90vh] overflow-y-auto">
-                {selected.imageUrl && (
-                  <div className="relative aspect-video">
-                    <Image
-                      src={selected.imageUrl}
-                      alt={selected.title}
-                      fill
-                      priority
-                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                      className="object-cover"
-                    />
-                  </div>
-                )}
-
-                <div className="p-6">
-                  <h3 className="text-2xl font-semibold">{selected.title}</h3>
-                  {selected.projectDate && (
-                    <p className="mt-1 text-sm text-muted">{formatDate(selected.projectDate, lang)}</p>
-                  )}
-                  <div
-                    className="mt-4 text-base text-muted [&_strong]:text-foreground/80"
-                    dangerouslySetInnerHTML={{ __html: sanitizeHtml(selected.description) }}
-                  />
-                  <a
-                    href={selected.link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-6 inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-accent/40 transition-transform hover:scale-105"
-                  >
-                    <T pt="Ir para o projeto" en="Go to project" />
-                    <i className="fa-solid fa-arrow-up-right-from-square text-xs" aria-hidden />
-                  </a>
-                </div>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <Dialog
+        open={dlg.open}
+        onClose={close}
+        label={p?.title}
+        className="md:w-[min(48rem,94vw)]"
+      >
+        {p && <Detail key={p.id} p={p} vt={vt} lang={lang} onStep={all.length > 1 ? step : null} />}
+      </Dialog>
     </section>
+  );
+}
+
+function Visit({ p, children, className }) {
+  if (!p.link) return null;
+  return (
+    <a href={p.link} target="_blank" rel="noopener noreferrer" className={className}>
+      {children}
+    </a>
+  );
+}
+
+// Todo card é igual e centrado: capa em cima, texto embaixo. No celular fica só
+// capa, título e data, em duas colunas; o resto está a um toque, na janela.
+function Card({ p, small, onOpen, lang }) {
+  const tech = techOf(p);
+  return (
+    <li data-project className="group relative flex flex-col text-center">
+      <Cover
+        p={p}
+        sizes={`(max-width: 767px) 50vw, ${small ? "25vw" : "33vw"}`}
+        className="rounded-xl md:rounded-2xl"
+      />
+      <h3 className={`mt-3 font-semibold leading-tight tracking-[-0.02em] text-balance ${small ? "text-base md:text-lg" : "text-base md:mt-5 md:text-2xl"}`}>
+        {/* O botão cobre o card inteiro; o link externo fica por cima dele. */}
+        <button type="button" onClick={onOpen} className="after:absolute after:inset-0 after:z-[1]">
+          <span className="link">{p.title}</span>
+        </button>
+      </h3>
+      <p className="mt-1 text-sm first-letter:uppercase text-muted">
+        {formatDay(p.projectDate, lang, { month: "long", year: "numeric" })}
+      </p>
+      {!small && (
+        <Html html={excerpt(p.description)} className="mt-3 line-clamp-3 text-base leading-relaxed text-foreground/85 text-pretty max-md:hidden" />
+      )}
+      {!small && tech && <Html html={tech} className="mb-3 mt-2.5 text-sm text-muted text-balance max-md:hidden" />}
+      <Visit p={p} className="relative z-[2] mt-auto inline-flex min-h-11 items-center gap-2.5 self-center text-base font-medium text-accent-2 max-md:hidden">
+        <span className="link">
+          <T pt="Abrir projeto" en="Open project" />
+        </span>
+        <i className="fa-solid fa-arrow-up-right-from-square text-xs" aria-hidden />
+      </Visit>
+    </li>
+  );
+}
+
+function Detail({ p, vt, lang, onStep }) {
+  const parts = blocks(p.description);
+  return (
+    <div className="flex max-h-[92dvh] flex-col overflow-hidden rounded-t-[1.75rem] bg-surface md:max-h-[88dvh] md:rounded-[1.75rem]">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <span
+          className="relative block aspect-video shrink-0 overflow-hidden bg-surface-2"
+          style={vt ? { viewTransitionName: "cover" } : undefined}
+        >
+          {p.imageUrl && (
+            <Image src={p.imageUrl} alt={p.title} fill priority sizes="(max-width: 767px) 100vw, 48rem" className="object-cover" />
+          )}
+        </span>
+        <div className="px-5 pt-6 text-center md:px-10 md:pt-8">
+          <h3 className="text-2xl font-semibold leading-tight tracking-[-0.03em] text-balance md:text-4xl">{p.title}</h3>
+          <p className="mt-2 text-base text-muted">
+            {p.featured && (
+              <span className="mr-3 inline-flex items-center gap-1.5 text-accent-2">
+                <Star className="h-3 w-3" />
+                <T pt="Destaque" en="Featured" />
+              </span>
+            )}
+            {formatDay(p.projectDate, lang)}
+          </p>
+        </div>
+        <div className="mx-auto max-w-[38rem] px-5 pb-8 pt-6 md:pb-10 md:pt-8">
+          {parts ? (
+            <dl className="space-y-6">
+              {parts.map((b, i) => (
+                <div key={i}>
+                  <dt className="text-base font-semibold text-foreground">
+                    {b.icon && <span className="mr-2" aria-hidden>{b.icon}</span>}
+                    {b.label}
+                  </dt>
+                  <dd className="mt-1">
+                    <Html html={b.html} className="text-base leading-relaxed text-foreground/80" />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <Html html={p.description} className="text-base leading-relaxed text-foreground/80" />
+          )}
+        </div>
+      </div>
+      <div className="flex shrink-0 items-center justify-between gap-3 bg-surface-2 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 md:px-6 md:py-4">
+        {onStep && <Step d={-1} onStep={onStep} label={lang === "en" ? "Previous project" : "Projeto anterior"} icon="fa-chevron-left" />}
+        <Visit p={p} className="btn btn-primary mx-auto max-md:flex-1">
+          <T pt="Ir para o projeto" en="Go to project" />
+          <i className="fa-solid fa-arrow-up-right-from-square text-xs" aria-hidden />
+        </Visit>
+        {onStep && <Step d={1} onStep={onStep} label={lang === "en" ? "Next project" : "Próximo projeto"} icon="fa-chevron-right" />}
+      </div>
+    </div>
+  );
+}
+
+function Step({ d, onStep, label, icon }) {
+  return (
+    <button type="button" onClick={() => onStep(d)} aria-label={label} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/[0.06] transition-[background-color,transform] duration-200 hover:bg-white/15 active:scale-95">
+      <i className={`fa-solid ${icon} text-sm`} aria-hidden />
+    </button>
   );
 }

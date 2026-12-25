@@ -14,7 +14,7 @@ const kinds = [
 ];
 
 const field =
-  "w-full rounded-xl border border-white/10 bg-background px-3 py-2 outline-none transition-all duration-300 focus:border-accent focus:shadow-[0_0_0_4px_rgba(155,89,182,0.13)]";
+  "w-full rounded-xl border border-white/10 bg-background px-3 py-2 outline-none transition-all duration-300 focus:border-accent focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--accent-2)_13%,transparent)]";
 
 // Só pra mostrar como o nome vai ficar; quem manda é o slugify do servidor.
 const slugPreview = (s) =>
@@ -213,7 +213,7 @@ export default function FilesAdmin({ token }) {
           <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
             <div
               className={`h-full rounded-full transition-[width] duration-300 ${
-                usagePct > 90 ? "bg-red-400" : "bg-gradient-to-r from-accent to-accent-2"
+                usagePct > 90 ? "bg-red-400" : "bg-accent-2"
               }`}
               style={{ width: `${usagePct}%` }}
             />
@@ -379,7 +379,7 @@ export default function FilesAdmin({ token }) {
             {kind === value && (
               <motion.span
                 layoutId="files-pill"
-                className="absolute inset-0 -z-10 rounded-lg bg-accent shadow-lg shadow-accent/25"
+                className="absolute inset-0 -z-10 rounded-lg bg-accent"
                 transition={{ type: "spring", stiffness: 420, damping: 34 }}
               />
             )}
@@ -521,7 +521,7 @@ export default function FilesAdmin({ token }) {
               <div>
                 <div className="h-2 overflow-hidden rounded-full bg-white/10">
                   <motion.div
-                    className="h-full rounded-full bg-gradient-to-r from-accent to-accent-2"
+                    className="h-full rounded-full bg-accent-2"
                     animate={
                       progress.phase === "processing"
                         ? { width: "100%", opacity: [0.4, 1, 0.4] }
@@ -806,7 +806,7 @@ function LocalPosterPicker({ file, onConfirm, onSkip }) {
             )}
             {ready && duration > 0 && (
               <div
-                className="pointer-events-none absolute inset-y-0 w-0.5 bg-accent-2 shadow-[0_0_6px_rgba(155,89,182,0.8)]"
+                className="pointer-events-none absolute inset-y-0 w-0.5 bg-accent-2 shadow-[0_0_6px_color-mix(in_srgb,var(--accent-2)_80%,transparent)]"
                 style={{ left: `${(time / duration) * 100}%` }}
               />
             )}
@@ -1091,7 +1091,7 @@ function PosterPicker({ file, token, onClose, onSaved, notify }) {
               )}
               {ready && duration > 0 && (
                 <div
-                  className="pointer-events-none absolute inset-y-0 w-0.5 bg-accent-2 shadow-[0_0_6px_rgba(155,89,182,0.8)]"
+                  className="pointer-events-none absolute inset-y-0 w-0.5 bg-accent-2 shadow-[0_0_6px_color-mix(in_srgb,var(--accent-2)_80%,transparent)]"
                   style={{ left: `${(time / duration) * 100}%` }}
                 />
               )}

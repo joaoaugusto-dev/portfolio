@@ -1,3 +1,4 @@
+import { parseContributions } from "@/lib/contributions";
 // O host vem do ambiente. NEXT_PUBLIC_* é trocado por string literal no
 // BUILD — não custa nada em runtime, é igual a uma constante — mas por isso mesmo
 // mudar o valor só vale depois de um novo build (deploy).
@@ -127,6 +128,17 @@ export async function getGithubStats(username = "joaoaugusto-dev") {
   if (!res.ok) throw new Error("Failed to load GitHub stats");
   const data = await res.json();
   return { publicRepos: data.public_repos ?? 0 };
+}
+
+// Calendário de contribuições do perfil (o mesmo quadro da página do GitHub).
+export async function getGithubCalendar(username = "joaoaugusto-dev") {
+  const res = await fetch(`https://github.com/users/${username}/contributions`, {
+    headers: { "Accept-Language": "en" },
+    next: { revalidate: 3600 },
+  });
+  if (!res.ok) throw new Error("Failed to load GitHub contributions");
+  const calendar = parseContributions(await res.text());
+  return calendar && { ...calendar, user: username };
 }
 
 export const TOKEN_KEY = "admin_token";

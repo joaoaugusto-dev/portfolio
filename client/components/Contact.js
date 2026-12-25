@@ -1,10 +1,8 @@
 "use client";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import Reveal from "./Reveal";
 import SocialLinks from "./SocialLinks";
 import { T } from "./I18n";
-import { Magnetic } from "./Fx";
 import { tx } from "@/lib/siteText";
 
 export default function Contact({ texts, socialLinks = [] }) {
@@ -15,63 +13,60 @@ export default function Contact({ texts, socialLinks = [] }) {
   const emailCopiedMsg = tx(texts, "contact.emailCopied", "E-mail copiado!", "E-mail copied!");
   const findMe = tx(texts, "contact.findMe", "Ou me encontre em:", "Or find me at:");
 
-  const whatsapp = socialLinks.find((s) => s.label === "WhatsApp");
-  const emailLink = socialLinks.find((s) => s.label === "Email");
-  const email = emailLink?.href?.replace(/^mailto:/, "") || "";
-  const others = socialLinks.filter((s) => s.label !== "WhatsApp" && s.label !== "Email");
+  // Reconhece pelo endereço, não pelo nome: o nome é editável no painel.
+  const whatsapp = socialLinks.find((s) => /wa\.me|whatsapp/i.test(s.href));
+  const emailLink = socialLinks.find((s) => /^\s*mailto:/i.test(s.href));
+  const email = emailLink?.href.trim().replace(/^mailto:/i, "").split("?")[0] || "";
 
-  function copy() {
-    // O `?.` na promise importa: sem HTTPS o clipboard não existe e o .then estouraria.
-    navigator.clipboard?.writeText(email)?.then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
-    });
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(email);
+    } catch {
+      // Sem HTTPS o clipboard não existe: copia pelo jeito antigo.
+      const t = document.createElement("textarea");
+      t.value = email;
+      t.style.cssText = "position:fixed;opacity:0";
+      document.body.append(t);
+      t.select();
+      document.execCommand("copy");
+      t.remove();
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
   }
 
   return (
-    <section id="contato" className="relative scroll-mt-2 overflow-hidden bg-surface/40 px-6 py-24 text-center">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 -z-10"
-        style={{
-          background: "radial-gradient(600px circle at 50% 100%, rgba(155,89,182,0.18), transparent 65%)",
-        }}
-      />
-      <Reveal>
-        <h2 className="section-title mb-6 text-4xl font-bold">
+    <section id="contato" className="section !pb-10">
+      <div className="wrap text-center">
+        <h2 className="title !text-[clamp(2.1rem,4.4vw,4rem)]">
           <T pt={heading.pt} en={heading.en} />
         </h2>
-        <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
+        <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row sm:items-center md:mt-9">
           {whatsapp && (
-            <Magnetic strength={0.35}>
-              <a
-                href={whatsapp.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn-primary sheen"
-              >
-                <i className={`${whatsapp.icon} text-lg`} aria-hidden />
-                <T pt={whatsappCta.pt} en={whatsappCta.en} />
-              </a>
-            </Magnetic>
+            <a
+              href={whatsapp.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-primary !px-7 !py-3.5 text-base md:text-lg"
+            >
+              <i className={`${whatsapp.icon} text-xl`} aria-hidden />
+              <T pt={whatsappCta.pt} en={whatsappCta.en} />
+            </a>
           )}
 
           {/* Copiar o e-mail sem sair da página — um clique, uma confirmação. */}
           {email && (
-            <button onClick={copy} className="btn btn-ghost font-mono text-sm" aria-live="polite">
+            <button onClick={copy} className="btn btn-ghost !px-7 !py-3.5 text-base md:text-lg" aria-live="polite">
               <AnimatePresence mode="wait" initial={false}>
                 <motion.span
                   key={String(copied)}
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.2 }}
-                  className="flex items-center gap-2"
+                  transition={{ duration: 0.16 }}
+                  className="flex items-center gap-2.5"
                 >
-                  <i
-                    className={`fa-solid ${copied ? "fa-check text-accent-2" : "fa-copy"}`}
-                    aria-hidden
-                  />
+                  <i className={`fa-solid ${copied ? "fa-check text-accent-2" : "fa-copy"} text-base`} aria-hidden />
                   {copied ? <T pt={emailCopiedMsg.pt} en={emailCopiedMsg.en} /> : email}
                 </motion.span>
               </AnimatePresence>
@@ -79,11 +74,15 @@ export default function Contact({ texts, socialLinks = [] }) {
           )}
         </div>
 
-        <p className="mb-5 mt-12 text-base text-accent-2">
-          <T pt={findMe.pt} en={findMe.en} />
-        </p>
-        <SocialLinks large items={others} />
-      </Reveal>
+        {socialLinks.length > 0 && (
+          <div className="mt-8 md:mt-12">
+            <p className="mb-2 text-base text-muted">
+              <T pt={findMe.pt} en={findMe.en} />
+            </p>
+            <SocialLinks large items={socialLinks} className="justify-center" />
+          </div>
+        )}
+      </div>
     </section>
   );
 }

@@ -3,7 +3,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import { T, LangSwitch } from "./I18n";
+import { T, LangSwitch, useLang } from "./I18n";
+import Dialog, { useDialog } from "./Dialog";
+import Star from "./Star";
 import { tx } from "@/lib/siteText";
 
 const BITS = [
@@ -32,8 +34,11 @@ export default function Nav({ texts, order }) {
     [order],
   );
   const [scrolled, setScrolled] = useState(false);
+  const scrollHint = tx(texts, "hero.scrollHint", "Role para ver mais", "Scroll for more");
   const [active, setActive] = useState("");
-  const [hideDock, setHideDock] = useState(false);
+  const [compact, setCompact] = useState(false);
+  const menu = useDialog();
+  const { lang } = useLang();
   const bar = useRef(null);
   const router = useRouter();
   const pathname = usePathname();
@@ -50,28 +55,37 @@ export default function Nav({ texts, order }) {
       setScrolled(y > 8);
       // scaleX em vez de width: a barra de progresso não reflui a página a cada pixel.
       if (bar.current) bar.current.style.transform = `scaleX(${max > 0 ? y / max : 0})`;
-      setHideDock(y > last + 4 && y > 300);
-      last = y;
+      // Descendo, a barra encolhe pro nome da seção; subindo, o convite volta.
+      if (Math.abs(y - last) > 6) {
+        setCompact(y > last && y > 300);
+        last = y;
+      }
     };
     onScroll();
     addEventListener("scroll", onScroll, { passive: true });
     return () => removeEventListener("scroll", onScroll);
   }, []);
 
-  // Marca a seção que está no meio da tela — sem listener de scroll extra.
+  // Seção atual = a última que passou do meio da tela. Conta direta em vez de
+  // observer: num salto longo o observer pulava seções e a barra ficava mentindo.
   useEffect(() => {
     if (!isHome) return;
-    const obs = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) if (e.isIntersecting) setActive(e.target.id);
-      },
-      { rootMargin: "-45% 0px -50% 0px" }
-    );
-    for (const [id] of links) {
-      const el = document.getElementById(id);
-      if (el) obs.observe(el);
-    }
-    return () => obs.disconnect();
+    const els = links.map(([id]) => document.getElementById(id)).filter(Boolean);
+    let raf = 0;
+    const read = () => {
+      raf = 0;
+      const line = innerHeight * 0.5;
+      setActive(els.findLast((el) => el.getBoundingClientRect().top < line)?.id ?? "");
+    };
+    const onScroll = () => { raf ||= requestAnimationFrame(read); };
+    onScroll();
+    addEventListener("scroll", onScroll, { passive: true });
+    addEventListener("resize", onScroll);
+    return () => {
+      cancelAnimationFrame(raf);
+      removeEventListener("scroll", onScroll);
+      removeEventListener("resize", onScroll);
+    };
   }, [isHome, links]);
 
   // Cada clique solta uma explosãozinha de elementos de dev por trás do nome.
@@ -110,11 +124,24 @@ export default function Nav({ texts, order }) {
     taps.current.timer = setTimeout(() => (taps.current.count = 0), 1200);
   }
 
-  const wordmarkText = tx(texts, "nav.wordmark", "JOÃO AUGUSTO");
+  // A janela precisa soltar a rolagem da página antes do salto.
+  function jump(e, id) {
+    e.preventDefault();
+    menu.hide();
+    requestAnimationFrame(() => {
+      document.getElementById(id)?.scrollIntoView();
+      history.replaceState(history.state, "", `#${id}`);
+    });
+  }
+
+  const current = links.find((l) => l[0] === active);
+  const talk = tx(texts, "hero.ctaContact", "Vamos Conversar", "Let's Talk");
+  const mark = tx(texts, "nav.wordmark", "JOÃO AUGUSTO");
+  const wordmarkText = mark[lang] || mark.pt;
   const wordmark = (
     <>
-      {wordmarkText.pt}
-      <span className="gradient-text">.dev</span>
+      {wordmarkText}
+      <span className="text-accent-2">.dev</span>
     </>
   );
 
@@ -122,21 +149,21 @@ export default function Nav({ texts, order }) {
     <>
       <header
         className={`sticky top-0 z-50 transition-all duration-300 ${
-          scrolled ? "glass border-b border-accent/10" : "bg-transparent"
+          scrolled ? "glass border-b border-white/10" : "bg-transparent"
         }`}
       >
         <div
           ref={bar}
-          className="absolute bottom-0 left-0 h-0.5 w-full origin-left scale-x-0 bg-gradient-to-r from-accent-deep via-accent to-accent-2"
+          className="absolute bottom-0 left-0 h-0.5 w-full origin-left scale-x-0 bg-accent-2"
           aria-hidden
         />
-        <nav className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
+        <nav className="wrap flex h-16 items-center justify-between gap-6 md:h-[4.25rem]">
           {isHome ? (
             <button
               type="button"
               onClick={onNameClick}
-              aria-label={`${wordmarkText.pt} .dev`}
-              className="relative cursor-pointer select-none font-semibold tracking-tight"
+              aria-label={`${wordmarkText} .dev`}
+              className="relative shrink-0 cursor-pointer select-none whitespace-nowrap font-semibold tracking-tight"
             >
               <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
                 <AnimatePresence>
@@ -167,22 +194,24 @@ export default function Nav({ texts, order }) {
 
           {isHome && (
             <>
-              <div className="hidden items-center gap-1 text-sm text-muted md:flex">
+              <div className="hidden items-center whitespace-nowrap text-[0.9rem] text-muted lg:flex xl:text-[0.95rem]">
                 {links.map(([id, pt, en]) => (
                   <a
                     key={id}
                     href={`#${id}`}
-                    className="relative rounded-full px-3 py-1.5 transition-colors hover:text-accent-2"
-                    style={active === id ? { color: "var(--foreground)" } : undefined}
+                    aria-current={active === id ? "true" : undefined}
+                    className="relative px-2 py-2.5 transition-colors duration-200 hover:text-foreground aria-[current]:text-foreground xl:px-3.5"
                   >
+                    <T pt={pt} en={en} />
                     {active === id && (
                       <motion.span
-                        layoutId="nav-pill"
-                        className="absolute inset-0 -z-10 rounded-full bg-accent/18 ring-1 ring-accent/30"
+                        layoutId="nav-star"
+                        className="absolute bottom-0 left-1/2 -ml-[5px] block"
                         transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                      />
+                      >
+                        <Star className="h-2.5 w-2.5 text-accent-2" />
+                      </motion.span>
                     )}
-                    <T pt={pt} en={en} />
                   </a>
                 ))}
               </div>
@@ -192,37 +221,72 @@ export default function Nav({ texts, order }) {
         </nav>
       </header>
 
-      {/* Doca inferior: no celular a nav do topo não cabe, e o polegar chega aqui. */}
+      {/* Celular: a barra diz ONDE a pessoa está, em palavras, e abre a lista inteira.
+          Oito ícones sem nome pediam adivinhação. */}
       {isHome && (
-        <motion.nav
-          aria-label="Seções"
-          animate={{ y: hideDock ? 120 : 0, opacity: hideDock ? 0 : 1 }}
-          transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-          className="glass fixed inset-x-3 bottom-3 z-50 flex items-center justify-between rounded-2xl border border-white/10 px-1.5 py-1.5 shadow-2xl shadow-black/50 md:hidden"
-          style={{ marginBottom: "env(safe-area-inset-bottom)" }}
-        >
-          {links.map(([id, pt, en, icon]) => (
-            <a
-              key={id}
-              href={`#${id}`}
-              aria-label={pt}
-              className="relative flex h-11 flex-1 items-center justify-center rounded-xl text-base transition-colors"
-              style={{ color: active === id ? "var(--accent-2)" : "var(--muted)" }}
-            >
-              {active === id && (
-                <motion.span
-                  layoutId="dock-pill"
-                  className="absolute inset-0 rounded-xl bg-accent/20"
-                  transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                />
-              )}
-              <i className={`${icon} relative`} aria-hidden />
-              <span className="sr-only">
-                <T pt={pt} en={en} />
+        <>
+          {/* Só no topo: avisa que a página continua. Ao rolar, sai e a barra de seções assume. */}
+          <div className="cue" data-off={scrolled} inert={scrolled}>
+            <button type="button" onClick={() => scrollBy({ top: innerHeight * 0.8, behavior: "smooth" })}>
+              <T pt={scrollHint.pt} en={scrollHint.en} />
+              <i className="fa-solid fa-chevron-down text-sm text-muted" aria-hidden />
+            </button>
+          </div>
+          <nav
+            aria-label={lang === "en" ? "Sections" : "Seções"}
+            data-compact={compact || active === "contato"}
+            inert={!active}
+            className={`group/dock pointer-events-none fixed inset-x-4 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-md justify-center transition-[transform,opacity] duration-300 ease-[var(--ease-out)] *:pointer-events-auto lg:hidden ${
+              // No topo os dois botões do hero já fazem esse papel.
+              active ? "" : "translate-y-24 opacity-0"
+            }`}
+          >
+            <div className="flex h-14 items-center rounded-full bg-surface-2 p-1.5 shadow-2xl shadow-black/70 ring-1 ring-white/10">
+              <button
+                type="button"
+                onClick={() => menu.show()}
+                aria-haspopup="dialog"
+                className="flex h-11 items-center gap-2.5 rounded-full pl-4 pr-3.5 text-base font-medium transition-transform duration-150 active:scale-[0.97]"
+              >
+                <Star className="h-3 w-3 text-accent-2" />
+                <span key={active} className="rise whitespace-nowrap !duration-300">
+                  {current ? <T pt={current[1]} en={current[2]} /> : <T pt="Navegar" en="Browse" />}
+                </span>
+                <i className="fa-solid fa-chevron-up text-xs text-muted" aria-hidden />
+              </button>
+              <span className="grid grid-cols-[1fr] transition-[grid-template-columns,opacity] duration-300 ease-[var(--ease-out)] group-data-[compact=true]/dock:grid-cols-[0fr] group-data-[compact=true]/dock:opacity-0">
+                <span className="min-w-0 overflow-hidden">
+                  <a
+                    href="#contato"
+                    tabIndex={compact || active === "contato" ? -1 : undefined}
+                    className="flex h-11 items-center whitespace-nowrap rounded-full bg-accent px-5 text-base font-medium text-white transition-transform duration-150 active:scale-[0.97]"
+                  >
+                    <T pt={talk.pt} en={talk.en} />
+                  </a>
+                </span>
               </span>
-            </a>
-          ))}
-        </motion.nav>
+            </div>
+          </nav>
+
+          <Dialog open={menu.open} onClose={menu.hide} label={lang === "en" ? "Sections" : "Seções"} className="lg:hidden md:w-96">
+            <ul className="rounded-t-[1.75rem] bg-surface-2 px-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-12 md:rounded-[1.75rem]">
+              {links.map(([id, pt, en, icon]) => (
+                <li key={id}>
+                  <a
+                    href={`#${id}`}
+                    onClick={(e) => jump(e, id)}
+                    aria-current={active === id ? "true" : undefined}
+                    className="flex h-14 items-center gap-4 rounded-2xl px-4 text-xl font-medium text-foreground transition-colors active:bg-white/10 aria-[current]:bg-accent/20"
+                  >
+                    <i className={`${icon} w-6 text-center text-base text-muted`} aria-hidden />
+                    <T pt={pt} en={en} />
+                    {active === id && <Star className="ml-auto h-3.5 w-3.5 text-accent-2" />}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </Dialog>
+        </>
       )}
     </>
   );

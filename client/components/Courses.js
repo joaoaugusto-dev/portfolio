@@ -1,101 +1,89 @@
 "use client";
-import { useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { useRef } from "react";
 import Image from "next/image";
-import Reveal from "./Reveal";
-import { T } from "./I18n";
-import { Spot } from "./Fx";
+import Viewer from "./Viewer";
+import { useDialog } from "./Dialog";
+import { T, useLang } from "./I18n";
 
+// Certificados num trilho: no celular um por vez, no centro; no desktop, três
+// colunas iguais. Passa com o dedo, com a roda lateral ou pelas setas embaixo.
 export default function Courses({ courses = [] }) {
-  const [zoomed, setZoomed] = useState(null);
+  const rail = useRef(null);
+  const viewer = useDialog();
+  const { lang } = useLang();
 
   if (!courses.length) return null;
 
+  const withImage = courses.filter((c) => c.image);
+  const open = (c) =>
+    viewer.show({
+      start: withImage.indexOf(c),
+      title: lang === "en" ? "Certificates" : "Certificados",
+      items: withImage.map((x) => ({ id: x.id, src: x.image, pt: x.titlePt, en: x.titleEn })),
+    });
+  const go = (d) => {
+    const r = rail.current;
+    r.scrollBy({ left: d * (r.children[1]?.offsetLeft - r.children[0].offsetLeft || r.clientWidth), behavior: "smooth" });
+  };
+  const arrow =
+    "flex h-12 w-12 items-center justify-center rounded-full bg-surface-2 text-foreground transition-[background-color,transform] duration-200 hover:bg-accent active:scale-95";
+
   return (
-    <section id="cursos" className="scroll-mt-2 bg-surface/40 px-6 py-24">
-      <div className="mx-auto max-w-4xl">
-        <Reveal>
-          <h2 className="section-title mb-12 text-4xl font-bold">
+    <section id="cursos" className="section">
+      <div className="wrap">
+        <div className="head">
+          <h2 className="title">
             <T pt="Cursos Complementares" en="Complementary Courses" />
           </h2>
-        </Reveal>
+        </div>
 
-        <div className="flex flex-wrap justify-center gap-6">
-          {courses.map((c, i) => (
-            <Reveal key={c.id} delay={i * 0.1} className="w-full sm:w-[calc(50%-0.75rem)]">
-              <Spot className="group h-full overflow-hidden border border-white/5 bg-surface">
-                {/* Miniatura clicável: abre em tela cheia, igual ao esquema do site antigo. */}
+        <ul ref={rail} className="rail gap-5 max-md:mx-[calc(50%-50vw)] max-md:px-[11vw] md:gap-8 [--n:2] lg:[--n:3]">
+        {courses.map((c) => (
+            <li key={c.id} className="shrink-0 text-center max-md:w-[78vw] max-md:snap-center md:w-[calc((100%-2rem*(var(--n)-1))/var(--n))] md:snap-start">
+              {c.image && (
                 <button
                   type="button"
-                  onClick={() => setZoomed(c)}
-                  aria-label="Ampliar imagem"
-                  className="relative block aspect-video w-full cursor-zoom-in overflow-hidden"
+                  onClick={() => open(c)}
+                  aria-label={lang === "en" ? `Open certificate: ${c.titleEn}` : `Ampliar certificado: ${c.titlePt}`}
+                  className="group relative block aspect-[4/3] w-full cursor-zoom-in overflow-hidden rounded-xl bg-surface-2 transition-transform duration-150 active:scale-[0.985]"
                 >
                   <Image
                     src={c.image}
-                    alt={c.titlePt}
+                    alt=""
                     fill
-                    sizes="(max-width: 640px) 100vw, 50vw"
-                    className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                    sizes="(max-width: 767px) 80vw, 33vw"
+                    className="object-cover object-top transition-transform duration-700 ease-[var(--ease-out)] group-hover:scale-[1.03]"
                   />
-                  <span className="absolute inset-0 bg-gradient-to-t from-surface to-transparent opacity-80" />
-                  <span className="absolute bottom-3 left-3 flex items-center gap-2 rounded-full bg-background/70 px-3 py-1 text-xs text-accent-2 backdrop-blur">
-                    <i className="fa-solid fa-clock text-[0.65rem]" aria-hidden />
-                    <T pt={c.durationPt} en={c.durationEn} />
-                  </span>
-                  <span className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-accent/90 text-white opacity-0 shadow-lg transition-opacity duration-300 group-hover:opacity-100">
-                    <i className="fa-solid fa-magnifying-glass-plus text-sm" aria-hidden />
-                  </span>
                 </button>
-                <div className="p-5">
-                  <h3 className="mb-2 text-lg font-semibold">
-                    <T pt={c.titlePt} en={c.titleEn} />
-                  </h3>
-                  <p className="mb-3 text-sm text-accent-2/80">{c.platform}</p>
-                  <p className="text-base text-muted">
-                    <T pt={c.descPt} en={c.descEn} />
-                  </p>
-                </div>
-              </Spot>
-            </Reveal>
+              )}
+              <h3 className="mt-4 text-lg font-semibold leading-snug tracking-[-0.02em] text-balance md:text-xl md:leading-snug">
+                <T pt={c.titlePt} en={c.titleEn} />
+              </h3>
+              <p className="mt-1.5 text-[0.95rem] text-tint">
+                {c.platform}
+                {c.platform && c.durationPt && ", "}
+                <T pt={c.durationPt} en={c.durationEn} />
+              </p>
+              <p className="mt-2.5 text-[0.95rem] leading-relaxed text-foreground/80 text-pretty">
+                <T pt={c.descPt} en={c.descEn} />
+              </p>
+            </li>
           ))}
-        </div>
+          </ul>
+
+        {courses.length > 1 && (
+          <div className={`mt-6 flex justify-center gap-3 md:mt-8 ${courses.length > 3 ? "" : "lg:hidden"}`}>
+            <button type="button" onClick={() => go(-1)} aria-label={lang === "en" ? "Previous" : "Anterior"} className={arrow}>
+              <i className="fa-solid fa-chevron-left text-sm" aria-hidden />
+            </button>
+            <button type="button" onClick={() => go(1)} aria-label={lang === "en" ? "Next" : "Próximo"} className={arrow}>
+              <i className="fa-solid fa-chevron-right text-sm" aria-hidden />
+            </button>
+          </div>
+        )}
       </div>
 
-      <AnimatePresence>
-        {zoomed && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setZoomed(null)}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-6 backdrop-blur-sm"
-          >
-            <motion.div
-              initial={{ scale: 0.94, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.96, opacity: 0 }}
-              transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-              onClick={(e) => e.stopPropagation()}
-              className="max-w-3xl overflow-hidden rounded-2xl border border-white/10"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element -- tamanho natural da imagem, sem recorte nem grade de sizes */}
-              <img
-                src={zoomed.image}
-                alt={zoomed.titlePt}
-                className="max-h-[85vh] w-auto max-w-full object-contain"
-              />
-            </motion.div>
-            <button
-              onClick={() => setZoomed(null)}
-              aria-label="Fechar"
-              className="absolute right-5 top-5 flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-surface/80 text-lg text-foreground transition-colors hover:border-accent hover:text-accent-2"
-            >
-              <i className="fa-solid fa-xmark" aria-hidden />
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <Viewer open={viewer.open} onClose={viewer.hide} {...(viewer.item || {})} />
     </section>
   );
 }

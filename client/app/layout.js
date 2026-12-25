@@ -1,7 +1,7 @@
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { I18nProvider } from "@/components/I18n";
-import Fx from "@/components/Fx";
+import Sky from "@/components/Sky";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
@@ -73,7 +73,7 @@ export const metadata = {
   other: { "geo.region": "BR-SP", "geo.placename": "São João da Boa Vista" },
 };
 
-export const viewport = { themeColor: "#1e1e2f" };
+export const viewport = { themeColor: "#121113", viewportFit: "cover" };
 
 const jsonLd = {
   "@context": "https://schema.org",
@@ -144,8 +144,10 @@ export default function RootLayout({ children }) {
         />
       </head>
       <body className="min-h-full antialiased">
-        <Fx />
-        <I18nProvider>{children}</I18nProvider>
+        <I18nProvider>
+          <Sky />
+          {children}
+        </I18nProvider>
       </body>
     </html>
   );

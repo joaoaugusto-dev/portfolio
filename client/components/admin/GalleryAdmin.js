@@ -37,7 +37,7 @@ const emptyEvent = { eventName: "", eventNameEn: "", eventDate: "" };
 const emptyItem = { image: "", width: null, height: null, captionPt: "", captionEn: "", ...emptyEvent };
 
 const field =
-  "w-full rounded-xl border border-white/10 bg-background px-3 py-2 outline-none transition-all duration-300 focus:border-accent focus:shadow-[0_0_0_4px_rgba(155,89,182,0.13)]";
+  "w-full rounded-xl border border-white/10 bg-background px-3 py-2 outline-none transition-all duration-300 focus:border-accent focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--accent-2)_13%,transparent)]";
 
 // Só os campos que definem a "pasta" — usado ao mover foto e ao renomear grupo.
 function eventOf(o) {
@@ -322,7 +322,7 @@ export default function GalleryAdmin({ token }) {
   const enviando = progress !== null;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:gap-8">
       {editing ? (
         <Spot
           as="form"
@@ -588,7 +588,7 @@ export default function GalleryAdmin({ token }) {
                       <DragRow
                         key={it.id}
                         value={it.id}
-                        className={`flex items-center gap-3 rounded-lg border bg-background p-2 ${editing?.id === it.id ? "border-accent shadow-[0_0_0_3px_rgba(155,89,182,0.2)]" : "border-transparent"}`}
+                        className={`flex items-center gap-3 rounded-lg border bg-background p-2 ${editing?.id === it.id ? "border-accent shadow-[0_0_0_3px_color-mix(in_srgb,var(--accent-2)_20%,transparent)]" : "border-transparent"}`}
                       >
                         <DragHandle />
                         <div className="flex shrink-0 flex-col gap-0.5">

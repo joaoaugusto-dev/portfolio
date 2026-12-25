@@ -15,6 +15,9 @@ const nextConfig = {
   // hora paga o render, o resto sai do CDN em ~100ms.
   expireTime: 3600,
 
+  // Dev: libera acesso ao `next dev` por outro aparelho (ex.: celular na Tailscale).
+  allowedDevOrigins: (process.env.DEV_ORIGINS || "").split(",").filter(Boolean),
+
   turbopack: {
     root: import.meta.dirname,
   },

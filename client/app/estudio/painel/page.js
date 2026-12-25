@@ -111,7 +111,7 @@ export default function Dashboard() {
             {tab === value && (
               <motion.span
                 layoutId="tab-pill"
-                className="absolute inset-0 -z-10 rounded-lg bg-accent shadow-lg shadow-accent/25"
+                className="absolute inset-0 -z-10 rounded-lg bg-accent"
                 transition={{ type: "spring", stiffness: 420, damping: 34 }}
               />
             )}

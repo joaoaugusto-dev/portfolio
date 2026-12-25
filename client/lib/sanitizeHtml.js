@@ -1,7 +1,7 @@
 // Sanitiza o HTML restrito ao que o RichTextEditor do admin realmente produz:
-// negrito, itálico e quebra de linha (ver components/admin/RichTextEditor.js —
+// negrito, itálico, quebra de linha e link (ver components/admin/RichTextEditor.js —
 // só tem os botões bold/italic). Allowlist, não bloqueio: qualquer tag fora dela
-// é descartada sem deixar rastro, e as permitidas nunca carregam atributo — não
+// é descartada sem deixar rastro, e as permitidas não carregam atributo (fora o href do link) — não
 // tem como um "onclick" ou "style" entrar disfarçado de <strong>.
 //
 // Isso troca um isomorphic-dompurify (que carrega jsdom pra rodar fora do
@@ -11,7 +11,17 @@
 // é do DOMPurify em si, é sempre o jsdom por baixo. Pra um HTML tão restrito
 // quanto este, não vale carregar esse parser inteiro nem apostar que a próxima
 // dependência transitiva dele não quebra de novo.
-const ALLOWED = new Set(["strong", "b", "em", "i", "br"]);
+const ALLOWED = new Set(["strong", "b", "em", "i", "br", "a"]);
+
+// O <a> é a única tag com atributo: só href http(s), reescrito do zero e sempre
+// com target/rel fixos. Qualquer outro atributo cai; sem href válido, o link sai
+// sem destino e vira texto.
+function openLink(token) {
+  const h = /\bhref\s*=\s*"(https?:\/\/[^"\s<>]*)"/i.exec(token);
+  if (!h) return "<a>";
+  const url = h[1].replace(/&(?!amp;)/g, "&amp;").replace(/'/g, "&#39;");
+  return `<a href="${url}" target="_blank" rel="noopener noreferrer">`;
+}
 
 // Entidades que o próprio navegador já grava no innerHTML (ex.: "Tom &amp; Jerry").
 // Sem essa exceção, rodar isso de novo em cima de um valor já salvo dobraria a
@@ -36,6 +46,7 @@ export default function sanitizeHtml(html) {
       const name = m[1].toLowerCase();
       if (!ALLOWED.has(name)) continue; // fora da allowlist: some, conteúdo interno vira texto no próximo match
       if (name === "br") out += "<br>"; // sempre auto-fechada, nunca "</br>"
+      else if (name === "a" && !token.startsWith("</")) out += openLink(token);
       else out += token.startsWith("</") ? `</${name}>` : `<${name}>`;
     }
   }

@@ -39,7 +39,7 @@ export default function RichTextEditor({ value, onChange, className }) {
         ref={ref}
         contentEditable
         onInput={(e) => onChange(e.currentTarget.innerHTML)}
-        className="w-full rounded-xl border border-white/10 bg-background px-3 py-2 outline-none transition-all duration-300 focus:border-accent focus:shadow-[0_0_0_4px_rgba(155,89,182,0.13)] [&_strong]:font-bold [&_em]:italic"
+        className="w-full rounded-xl border border-white/10 bg-background px-3 py-2 outline-none transition-all duration-300 focus:border-accent focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--accent-2)_13%,transparent)] [&_strong]:font-bold [&_em]:italic"
         style={{ minHeight: "7.5rem" }}
       />
     </div>

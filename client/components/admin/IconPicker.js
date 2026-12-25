@@ -38,7 +38,7 @@ export default function IconPicker({ value, onChange, list = ICONS }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex w-full items-center gap-3 rounded-xl border border-white/10 bg-background px-3 py-2 text-left outline-none transition-all duration-300 hover:border-accent/50 focus:border-accent focus:shadow-[0_0_0_4px_rgba(155,89,182,0.13)]"
+        className="flex w-full items-center gap-3 rounded-xl border border-white/10 bg-background px-3 py-2 text-left outline-none transition-all duration-300 hover:border-accent/50 focus:border-accent focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--accent-2)_13%,transparent)]"
       >
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-lg text-accent-2">
           <i className={value || "fa-solid fa-icons"} aria-hidden />
